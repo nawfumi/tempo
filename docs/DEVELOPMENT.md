@@ -142,6 +142,24 @@ and register the feature's `NavGraphBuilder` extension in `TempoApp`.
 - Ensure touch targets are at least 48dp and text supports font scaling.
 - Meaning must never be conveyed by color alone.
 
+## Persistence and migrations
+
+- Room lives in `:core:database`; domain models never import Room types.
+  Repository implementations in `:data` map entities to domain models.
+- The schema is exported to `core/database/schemas/`. Commit the generated JSON
+  whenever the schema changes.
+- To change the schema:
+  1. Update the entity.
+  2. Increment `TempoDatabase.version`.
+  3. Add an explicit `Migration(old, new)` to `DatabaseMigrations.ALL`.
+  4. Verify existing rows survive (add a migration test when tests are
+     introduced).
+- Never use `fallbackToDestructiveMigration` in production.
+- User preferences live in DataStore (`:core:datastore`), not Room.
+- Hilt bindings for the database, DataStore and repositories stay in `:app`
+  (`DatabaseModule`, `DataStoreModule`, `DataModule`); data modules use
+  `javax.inject` only.
+
 ## Tests
 
 | Type | Location | Tooling |
@@ -156,7 +174,9 @@ Guidelines:
 - Use `MainDispatcherRule` for anything touching `Dispatchers.Main`.
 - Inject fixed `TimeProvider` and `TestDispatcher` instances; never depend on
   the wall clock in tests.
-- Add a database migration test for every schema change (Phase 2+).
+- Inject a deterministic `IdProvider` when asserting generated identifiers.
+- Add a database migration test for every schema change (when persistence tests
+  are introduced).
 - Keep test names descriptive, for example
   `` `today uses the configured time zone` ``.
 

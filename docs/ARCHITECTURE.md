@@ -3,8 +3,9 @@
 ## Status
 
 Phase 1 established the module boundaries, dependency injection, design system
-and navigation shell. The domain contracts and persistence implementations are
-introduced in Phase 2.
+and navigation shell. Phase 2 added the domain model, repository contracts, use
+cases and the Room/DataStore persistence implementations. Feature screens still
+use placeholders until Phase 3.
 
 ## Goals
 
@@ -34,12 +35,14 @@ The dependency direction is:
 :app
   ├── :feature:*  ──► :core:domain, :core:model, :core:common,
   │                   :core:designsystem, :core:ui, :core:navigation
-  ├── :data       ──► :core:domain, :core:model, :core:common
-  │                   (:core:database, :core:datastore in Phase 2)
+  ├── :data       ──► :core:domain, :core:model, :core:common,
+  │                   :core:database
+  ├── :core:datastore ──► :core:domain, :core:model, :core:common
   └── :platform:android ──► :core:domain, :core:common
 
 :core:domain ──► :core:model, :core:common
-:core:database / :core:datastore ──► :core:model, :core:common
+:core:database ──► :core:model, :core:common
+:data ──► :core:database, :core:domain, :core:model, :core:common
 ```
 
 `:app` is the only module allowed to assemble implementations into the Hilt
@@ -51,7 +54,11 @@ graph. Feature modules never see Room, DataStore, Google APIs or the Android
 ### `:app`
 
 - `TempoApplication` (`@HiltAndroidApp`) and `MainActivity` (`@AndroidEntryPoint`).
-- Application-level Hilt bindings (`di/AppModule.kt`).
+- Application-level Hilt bindings:
+  - `AppModule`: `DispatcherProvider`, `TimeProvider`, `IdProvider`.
+  - `DatabaseModule`: `TempoDatabase` and its DAOs.
+  - `DataStoreModule`: the preferences `DataStore`.
+  - `DataModule`: repository contract → implementation bindings.
 - `TempoApp` composable: top app bar, bottom navigation, `NavHost`, back-stack
   policy.
 - No business logic.
@@ -60,31 +67,37 @@ graph. Feature modules never see Room, DataStore, Google APIs or the Android
 
 - `DispatcherProvider` / `DefaultDispatcherProvider`.
 - `TimeProvider` / `SystemTimeProvider` (system clock and time zone).
-- Shared result/utility types as they become necessary.
+- `IdProvider` / `UuidProvider` for record identifiers.
+- `TempoResult` / `TempoError` plus `tempoCatching` for explicit, non-throwing
+  domain outcomes.
 
-Business code injects these abstractions instead of touching `Dispatchers` or
-`Clock.System` directly, keeping use cases deterministic in tests.
+Business code injects these abstractions instead of touching `Dispatchers`,
+`Clock.System` or `UUID` directly, keeping use cases deterministic in tests.
 
 ### `:core:model`
 
-Platform-independent domain entities and enums (Phase 2): `Task`,
-`TaskPriority`, `Habit`, `HabitLog`, `HabitStatus`, `SyncStatus`.
+Platform-independent domain entities and enums: `Task`, `TaskPriority`, `Habit`,
+`HabitLog`, `HabitStatus`, `SyncStatus`, `SyncResult`, `DailyProgress`,
+`MonthlyProgress`, `WeeklySummary`, `ThemeMode`, `UserPreferences`.
 
 ### `:core:domain`
 
-Repository contracts and use cases (Phase 2). No Android, Compose, Room or Hilt
-types. Constructor injection of `DispatcherProvider` and `TimeProvider` is
-allowed.
+Repository contracts (`TaskRepository`, `HabitRepository`,
+`HabitLogRepository`, `PreferencesRepository`, `SyncRepository`), validators and
+use cases. No Android, Compose, Room or Hilt types. Constructor injection of
+`DispatcherProvider`, `TimeProvider` and `IdProvider` is allowed. Use cases
+return `TempoResult` rather than throwing.
 
 ### `:core:database`
 
-Room database, entities, DAOs, converters and migrations (Phase 2). Room types
-must never leak into `:core:domain` or features.
+Room database (`TempoDatabase`, version 1), entities, DAOs, type converters and
+the migration registry. Room types must never leak into `:core:domain` or
+features. See [DATABASE.md](DATABASE.md).
 
 ### `:core:datastore`
 
-DataStore-backed user preferences (Phase 2): theme, auto-sync, schedule hours,
-notification preferences.
+`PreferencesRepositoryImpl`: DataStore-backed user preferences (theme, dynamic
+color, auto-sync, notifications, schedule hours).
 
 ### `:core:designsystem`
 
@@ -124,8 +137,9 @@ allowed; shared behaviour belongs in `core`.
 
 ### `:data`
 
-Repository implementations and mappers (Phase 2). Implements `core:domain`
-contracts and depends on `core:database` / `core:datastore`.
+Repository implementations and mappers. Implements `core:domain` contracts and
+depends on `core:database`. Entities map to domain models here so Room stays
+behind the repository boundary.
 
 ### `:platform:android`
 
@@ -180,12 +194,16 @@ Screen ──events──► ViewModel ──► UseCase ──► Repository �
 - Hilt is configured at the application boundary only:
   - `TempoApplication` with `@HiltAndroidApp`.
   - `MainActivity` with `@AndroidEntryPoint`.
-  - `AppModule` provides `DispatcherProvider` and `TimeProvider`.
-- Repository bindings are added in Phase 2.
+  - `AppModule` provides `DispatcherProvider`, `TimeProvider` and `IdProvider`.
+  - `DatabaseModule` builds `TempoDatabase` and exposes DAOs.
+  - `DataStoreModule` provides the preferences `DataStore`.
+  - `DataModule` binds repository contracts to implementations.
 - Platform implementations are bound in `:platform:android` modules (or in
   `:app` when they need Android context).
 - Domain and model modules have no Hilt dependency, so a future non-Android
   target can use a different DI mechanism.
+- `SyncRepository` is declared in domain but intentionally unbound until its
+  Google Drive implementation exists in Phase 8.
 
 ## Navigation
 
@@ -209,13 +227,21 @@ Screen ──events──► ViewModel ──► UseCase ──► Repository �
 | Dynamic color off by default | Semantic priority colors and a restrained palette must stay consistent across devices. |
 | String routes | Simple and stable for five top-level destinations. Type-safe routes can be adopted when nested graphs grow. |
 | Android library modules for core | Simplest Phase 1 setup. Pure Kotlin code inside them keeps a later move to KMP shared source sets straightforward. |
+| `TempoResult` instead of exceptions | Domain operations return explicit success/failure values; `tempoCatching` maps unexpected exceptions to `TempoError.Storage` and rethrows cancellation. |
+| IDs and timestamps via providers | Use cases inject `IdProvider` and `TimeProvider` so records are deterministic in tests and IDs are not generated inside repositories. |
+| Tombstone deletes | Repositories mark rows deleted (`deleted_at`) rather than removing them, preserving history for Phase 8 synchronization. |
+| Repository contracts carry explicit timestamps | `deleteTask(id, deletedAt)` / `deleteHabit(id, deletedAt)` keep the clock in the domain, not the data layer. |
+| Hilt only at the app boundary | `:core:database`, `:core:datastore` and `:data` use `javax.inject` only; bindings live in `:app`, keeping data modules portable. |
+| Schedule range from preferences | Hour-slot validation uses the user's configured range, not a hardcoded 6..23. |
+| Room 2.8.5 + DataStore 1.3.0 | Current stable releases compatible with AGP 9 / compileSdk 37. |
 
 ## Deferred / open questions
 
-- Repository and sync contracts (Phase 2 / Phase 8).
+- Google Drive `SyncRepository` implementation (Phase 8).
 - Whether `core:model`, `core:domain` and `core:common` become pure Kotlin or
   KMP modules when the multiplatform migration starts.
 - Type-safe Navigation Compose routes.
 - Automated module-boundary checks (for example the Gradle dependency-analysis
   plugin).
-- Dynamic color as an optional user preference.
+- Automated persistence tests (Robolectric/`MigrationTestHelper`) and a
+  dependency-analysis task.

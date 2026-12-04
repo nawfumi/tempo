@@ -1,8 +1,9 @@
-# Database plan
+# Database
 
-> **Status: not implemented.** Persistence is Phase 2. This document defines the
-> intended schema and rules so Phase 2 can implement it without redesigning the
-> domain model.
+> **Status: implemented in Phase 2.** Schema version 1 is defined in
+> `:core:database`; the exported schema lives in `core/database/schemas/`. This
+> document describes the current schema and the rules that keep it safe to
+> evolve.
 
 ## Principles
 
@@ -27,7 +28,7 @@
 | `title` | TEXT NOT NULL | non-blank (validated in domain) |
 | `priority` | TEXT NOT NULL | `LOW`, `MEDIUM`, `HIGH` |
 | `scheduled_date` | TEXT NOT NULL | local calendar date |
-| `hour_slot` | INTEGER NULL | 6..23; null means "any time" |
+| `hour_slot` | INTEGER NULL | within the configured schedule range (default 6..23); null means "any time" |
 | `is_completed` | INTEGER NOT NULL | 0/1 |
 | `completed_at` | INTEGER NULL | UTC epoch millis |
 | `created_at` | INTEGER NOT NULL | UTC epoch millis |
@@ -78,16 +79,17 @@ Constraints and indexes:
 | Progress | daily completion counts for a month; per-hour completion counts |
 | Sync | records changed since the last sync, including tombstones |
 
-## Room configuration (Phase 2)
+## Room configuration
 
-- Room 2.8.4 with KSP (`androidx.room:room-runtime`, `room-ktx`,
+- Room 2.8.5 with KSP (`androidx.room:room-runtime`, `room-ktx`,
   `room-compiler` via `ksp`).
-- One `TempoDatabase` in `:core:database`.
-- Type converters for `LocalDate`, `Instant`, enums and UUID strings.
-- `exportSchema = true`; schemas committed under
+- One `TempoDatabase` in `:core:database`, version 1.
+- Type converters for `LocalDate` (ISO-8601 string), `Instant` (UTC epoch
+  millis), `TaskPriority`, `HabitStatus` and `SyncStatus`.
+- `exportSchema = true`; the generated schema is committed under
   `core/database/schemas/`.
-- Transactions for multi-row operations (for example habit-log upserts and
-  rollover).
+- Migrations are registered through `DatabaseMigrations.ALL` and applied by
+  `Room.databaseBuilder(...).addMigrations(...)` in `:app`.
 - No `fallbackToDestructiveMigration` in production.
 
 ## Migrations
@@ -103,6 +105,10 @@ For every schema change:
 
 ## Testing
 
+Persistence is currently verified by the build (Room compiles the schema and
+DAOs) and by user runtime checks on the emulator. Automated database tests are
+intentionally deferred for now; when added, they should cover:
+
 - In-memory Room tests for CRUD and constraints.
 - Date-range query tests (including leap years and month boundaries).
 - Duplicate habit-log prevention test.
@@ -112,5 +118,6 @@ For every schema change:
 ## Deferred models
 
 Not implemented until needed: `RecurringTask`, `Reminder`, `TaskRecurrence`,
-`UserPreferences`, `SyncMetadata`, `BackupMetadata`. The schema is designed to
-accommodate them without breaking existing tables.
+`SyncMetadata`, `BackupMetadata`. The schema is designed to accommodate them
+without breaking existing tables. User preferences are stored in DataStore
+(`:core:datastore`), not in Room.

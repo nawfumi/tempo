@@ -10,12 +10,13 @@ maintainable and to remain ready for a future Kotlin Multiplatform migration.
 
 ## Status
 
-**Phase 1 — Modular architecture and design system: complete.**
+**Phase 2 — Core domain and persistence: complete.**
 
-The application currently launches into a five-tab shell (Home, Tracker,
-Schedule, Progress, Settings). Each feature is a separate module with a
-placeholder screen; business logic and persistence arrive in Phase 2 and
-beyond. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
+The application still launches into a five-tab shell (Home, Tracker, Schedule,
+Progress, Settings) with placeholder screens. The domain model, repository
+contracts, use cases and Room/DataStore persistence are implemented and wired
+through Hilt; feature screens consume them starting in Phase 3. See
+[docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
 
 ## Tech stack
 
@@ -28,7 +29,7 @@ beyond. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
 | DI | Hilt 2.61 + KSP 2.3.15 |
 | Async | Coroutines / Flow |
 | Dates | kotlinx-datetime 0.6.2 |
-| Persistence (Phase 2) | Room + DataStore |
+| Persistence | Room 2.8.5 + DataStore 1.3.0 |
 | Sync (Phase 8) | Google Drive app data folder |
 | SDK | minSdk 24, compileSdk/targetSdk 37 |
 
@@ -36,11 +37,11 @@ beyond. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
 
 ```
 app                         application shell, navigation host, Hilt graph
-core/common                 dispatchers, time abstraction, shared utilities
-core/model                  domain models (Phase 2)
-core/domain                 repository contracts and use cases (Phase 2)
-core/database               Room configuration and persistence (Phase 2)
-core/datastore              user preferences (Phase 2)
+core/common                 dispatchers, time/id abstractions, TempoResult
+core/model                  domain models
+core/domain                 repository contracts, validators, use cases
+core/database               Room database, entities, DAOs, converters
+core/datastore              DataStore user preferences
 core/designsystem           theme tokens and reusable components
 core/ui                     shared presentation utilities and preview annotations
 core/navigation             top-level destination contracts
@@ -51,7 +52,7 @@ feature/tracker             monthly habit tracker
 feature/schedule            hourly timetable
 feature/progress            analytics
 feature/settings            settings and sync controls
-data                        repository implementations (Phase 2)
+data                        repository implementations and mappers
 platform/android            Android-only integrations (later phases)
 build-logic                 Gradle convention plugins
 ```

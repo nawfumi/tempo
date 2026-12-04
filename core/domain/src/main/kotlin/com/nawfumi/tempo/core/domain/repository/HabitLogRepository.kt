@@ -1,0 +1,20 @@
+package com.nawfumi.tempo.core.domain.repository
+
+import com.nawfumi.tempo.core.model.habit.HabitLog
+import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
+
+/** Single source of truth for daily habit entries. */
+interface HabitLogRepository {
+    /** Logs in the inclusive date range, ordered by date. */
+    fun observeLogsBetween(start: LocalDate, endInclusive: LocalDate): Flow<List<HabitLog>>
+
+    /** All logs for one habit, ordered by date. */
+    fun observeLogsForHabit(habitId: String): Flow<List<HabitLog>>
+
+    /** Returns the log for a habit and day, if one exists. */
+    suspend fun getLog(habitId: String, date: LocalDate): HabitLog?
+
+    /** Inserts or replaces a log. `(habitId, date)` stays unique. */
+    suspend fun upsertLog(log: HabitLog)
+}

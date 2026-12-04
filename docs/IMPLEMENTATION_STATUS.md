@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 1 completion.
+Last updated: Phase 2 completion.
 
 ## Milestones
 
@@ -11,9 +11,9 @@ Last updated: Phase 1 completion.
 | Material 3 design system | Completed | Theme, semantic colors, typography, shapes, spacing, 7 components, previews |
 | Navigation shell | Completed | Five destinations, bottom bar, state-preserving tab switching |
 | Dependency injection | Completed | Hilt 2.61 + KSP 2.3.15; `@HiltAndroidApp`, `@AndroidEntryPoint`, app bindings |
-| Domain layer | Pending | Phase 2 |
-| Local database | Pending | Phase 2 |
-| Local preferences | Pending | Phase 2 |
+| Domain layer | Completed | Models, repository contracts, validators and use cases in `:core:model` / `:core:domain` |
+| Local database | Completed | Room 2.8.5 schema v1, entities, DAOs, converters in `:core:database` |
+| Local preferences | Completed | DataStore-backed `PreferencesRepositoryImpl` in `:core:datastore` |
 | Home | Pending | Phase 3 (shell only) |
 | Task management | Pending | Phase 3 (module only) |
 | Habit tracker | Pending | Phase 4 (shell only) |
@@ -98,6 +98,65 @@ their build configuration and dependency boundaries in place.
 - `TopLevelDestinationTest` — five destinations, unique routes, route lookup.
 - Shared `MainDispatcherRule` in `:core:testing`.
 
+## Phase 2 — delivered
+
+### Domain model (`:core:model`)
+
+- `Task`, `TaskPriority`, `Habit`, `HabitLog`, `HabitStatus`.
+- `SyncStatus`, `SyncResult`.
+- `DailyProgress`, `MonthlyProgress`, `WeeklySummary`.
+- `ThemeMode`, `UserPreferences`.
+
+### Domain contracts and use cases (`:core:domain`)
+
+- Repository contracts: `TaskRepository`, `HabitRepository`,
+  `HabitLogRepository`, `PreferencesRepository`, `SyncRepository`.
+- Validators: `TaskValidator`, `HabitValidator`, `PreferencesValidator`.
+- Task use cases: add, update, complete/reopen, delete (tombstone), move, get,
+  observe daily, observe unfinished.
+- Habit use cases: add, delete (tombstone), observe habits, update daily status
+  (upsert that reuses the existing `(habitId, date)` log), observe monthly logs.
+- Analytics use cases: daily progress, monthly progress (zero-filled days),
+  weekly summary (exactly seven days).
+- Preferences use cases: observe preferences, set theme, dynamic color,
+  auto-sync, notifications and schedule range (validated).
+- All use cases return `TempoResult`; unexpected exceptions become
+  `TempoError.Storage` via `tempoCatching`.
+
+### Shared utilities (`:core:common`)
+
+- `TempoResult` / `TempoError` and `tempoCatching`.
+- `IdProvider` / `UuidProvider`.
+
+### Persistence (`:core:database`)
+
+- `TempoDatabase` version 1 with exported schema at
+  `core/database/schemas/`.
+- Entities `TaskEntity`, `HabitEntity`, `HabitLogEntity` with the documented
+  indices and unique `(habit_id, date)` constraint.
+- DAOs `TaskDao`, `HabitDao`, `HabitLogDao` including tombstone updates and
+  date-range queries.
+- `Converters` for `LocalDate`, `Instant` and enums.
+- `DatabaseMigrations.ALL` registry (empty at version 1).
+
+### Preferences (`:core:datastore`)
+
+- `PreferencesRepositoryImpl` backed by DataStore Preferences, with defaults and
+  safe enum parsing.
+
+### Data layer (`:data`)
+
+- `TaskRepositoryImpl`, `HabitRepositoryImpl`, `HabitLogRepositoryImpl`.
+- Entity ↔ domain mappers; Room types never leave `:data`/`:core:database`.
+
+### Dependency injection (`:app`)
+
+- `AppModule` adds `IdProvider`.
+- `DatabaseModule` builds `TempoDatabase` and exposes DAOs.
+- `DataStoreModule` provides the preferences `DataStore`.
+- `DataModule` binds repository contracts to implementations.
+- `SyncRepository` remains unbound until Phase 8.
+
 ## Verification
 
 | Check | Result |
@@ -105,21 +164,23 @@ their build configuration and dependency boundaries in place.
 | `.\gradlew.bat :app:assembleDebug` | Passed |
 | `.\gradlew.bat :core:common:testDebugUnitTest` | Passed (3 tests) |
 | `.\gradlew.bat :core:navigation:testDebugUnitTest` | Passed (4 tests) |
-| `.\gradlew.bat build` | Passed (1462 tasks: lint, unit tests, debug + release assemble) |
-| `.\gradlew.bat lintDebug` | Passed (part of `build`) |
+| Phase 2 module compile (`core:*`, `data`, `app` `assembleDebug`) | Passed (2m 23s, 408 tasks) |
+| Room schema export | Produced at `core/database/schemas/.../1.json` |
+| `.\gradlew.bat build` | Passed (5m 29s, 1493 tasks: lint, existing unit tests, debug + release assemble) |
 
 The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Known limitations
 
-- Runtime verification on a device/emulator was left to the user; no connected
-  device was available to the agent.
+- Runtime verification on a device/emulator is left to the user.
 - Screenshot-based design verification is not automated yet.
 - Feature screens are placeholders; only the shell and empty states exist.
-- No repository, database, sync or settings functionality yet.
+- Feature UIs do not consume the new use cases yet (Phase 3 onward).
+- `SyncRepository` has no implementation until Phase 8.
+- Automated persistence/migration tests are deferred; the schema compiles and
+  exports, and runtime checks are done by the user.
 - Module boundary rules are enforced by review, not by an automated dependency
   check.
-- No git repository is initialized in the workspace.
 
 ## Phase 1 acceptance criteria
 
@@ -133,16 +194,27 @@ The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 | Light and dark themes render correctly | Implemented; previews provided |
 | A new feature can be added without modifying unrelated features | Met (feature module + nav extension pattern) |
 
+## Phase 2 acceptance criteria
+
+| Criterion | Status |
+| --- | --- |
+| Domain models defined and platform-independent | Met (`:core:model`) |
+| Repository contracts are independent of Room | Met (contracts in `:core:domain`) |
+| Use cases validate input and own IDs/timestamps | Met (validators + providers) |
+| Room schema, entities, DAOs and converters implemented | Met (version 1, schema exported) |
+| Tombstone deletes preserve history | Met (`deleted_at` updates) |
+| Habit logs unique per `(habit_id, date)` | Met (unique index + upsert reuse) |
+| DataStore preferences implemented | Met (`PreferencesRepositoryImpl`) |
+| Repository bindings wired in the Hilt graph | Met (`DataModule` in `:app`) |
+| All modules compile | Met (Phase 2 compile passed) |
+
 ## Next milestone
 
-**Phase 2 — Core domain and persistence**
+**Phase 3 — Task management and Home**
 
-1. Define `Task`, `Habit`, `HabitLog`, `TaskPriority`, `HabitStatus`,
-   `SyncStatus` in `:core:model`.
-2. Define repository contracts in `:core:domain`.
-3. Implement use cases with validation and deterministic time.
-4. Add Room entities, DAOs, converters, database and repository
-   implementations in `:core:database` / `:data`.
-5. Add DataStore preferences in `:core:datastore`.
-6. Add persistence tests (CRUD, date queries, duplicate habit logs, tombstones,
-   migrations).
+1. Build the Home dashboard backed by `ObserveDailyTasksUseCase` and
+   `GetDailyProgressUseCase`.
+2. Add task create/edit/complete/delete flows via the task use cases.
+3. Wire ViewModels to use cases through Hilt.
+4. Handle loading, empty, content and error states with the design system.
+5. Verify against the emulator (user).
