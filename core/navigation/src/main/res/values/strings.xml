@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="destination_home">Home</string>
+    <string name="destination_tracker">Tracker</string>
+    <string name="destination_schedule">Schedule</string>
+    <string name="destination_progress">Progress</string>
+    <string name="destination_settings">Settings</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tracker_empty_title">No habits yet</string>
+    <string name="tracker_empty_message">Habits you add will appear here as a monthly grid.</string>
+</resources>

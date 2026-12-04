@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_empty_title">Settings are on the way</string>
+    <string name="settings_empty_message">Theme, sync and backup controls will be available here.</string>
+</resources>
