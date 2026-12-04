@@ -38,7 +38,12 @@ class UpdateTaskUseCase @Inject constructor(
         }
 
         val trimmedTitle = task.title.trim()
-        TaskValidator.validate(trimmedTitle, task.hourSlot, preferences.scheduleHourRange)?.let {
+        // Only validate the hour slot when the user actually changes it. An
+        // older task may legitimately sit outside the current schedule range
+        // after the range is narrowed in Settings; editing its title or
+        // priority must not fail because of that.
+        val hourSlotToValidate = if (task.hourSlot == existing.hourSlot) null else task.hourSlot
+        TaskValidator.validate(trimmedTitle, hourSlotToValidate, preferences.scheduleHourRange)?.let {
             return TempoResult.Failure(it)
         }
 

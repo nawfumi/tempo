@@ -37,7 +37,8 @@ class HabitLogRepositoryImpl @Inject constructor(
             habitLogDao.getForDate(habitId, date)?.toDomain()
         }
 
-    override suspend fun upsertLog(log: HabitLog) = withContext(dispatcherProvider.io) {
-        habitLogDao.upsert(log.toEntity())
-    }
+    override suspend fun upsertLog(log: HabitLog): HabitLog =
+        withContext(dispatcherProvider.io) {
+            habitLogDao.upsertByHabitAndDate(log.toEntity()).toDomain()
+        }
 }

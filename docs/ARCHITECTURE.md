@@ -56,9 +56,10 @@ graph. Feature modules never see Room, DataStore, Google APIs or the Android
 - `TempoApplication` (`@HiltAndroidApp`) and `MainActivity` (`@AndroidEntryPoint`).
 - Application-level Hilt bindings:
   - `AppModule`: `DispatcherProvider`, `TimeProvider`, `IdProvider`.
-  - `DatabaseModule`: `TempoDatabase` and its DAOs.
-  - `DataStoreModule`: the preferences `DataStore`.
   - `DataModule`: repository contract → implementation bindings.
+- Database and DataStore Hilt modules live with their owning core modules
+  (`DatabaseModule` in `:core:database`, `DataStoreModule` in `:core:datastore`),
+  so `:app` does not depend on Room or DataStore directly.
 - `TempoApp` composable: top app bar, bottom navigation, `NavHost`, back-stack
   policy.
 - No business logic.
@@ -91,13 +92,15 @@ return `TempoResult` rather than throwing.
 ### `:core:database`
 
 Room database (`TempoDatabase`, version 1), entities, DAOs, type converters and
-the migration registry. Room types must never leak into `:core:domain` or
-features. See [DATABASE.md](DATABASE.md).
+the migration registry. `DatabaseModule` provides the database and DAOs to
+Hilt. Room types must never leak into `:core:domain` or features. See
+[DATABASE.md](DATABASE.md).
 
 ### `:core:datastore`
 
 `PreferencesRepositoryImpl`: DataStore-backed user preferences (theme, dynamic
-color, auto-sync, notifications, schedule hours).
+color, auto-sync, notifications, schedule hours). `DataStoreModule` provides the
+preferences `DataStore` to Hilt.
 
 ### `:core:designsystem`
 
@@ -191,13 +194,15 @@ Screen ──events──► ViewModel ──► UseCase ──► Repository �
 
 ## Dependency injection
 
-- Hilt is configured at the application boundary only:
+- Hilt entry points are at the application boundary:
   - `TempoApplication` with `@HiltAndroidApp`.
   - `MainActivity` with `@AndroidEntryPoint`.
-  - `AppModule` provides `DispatcherProvider`, `TimeProvider` and `IdProvider`.
-  - `DatabaseModule` builds `TempoDatabase` and exposes DAOs.
-  - `DataStoreModule` provides the preferences `DataStore`.
-  - `DataModule` binds repository contracts to implementations.
+- Provider/binding modules live with the layer they configure:
+  - `AppModule` (`:app`) provides `DispatcherProvider`, `TimeProvider` and
+    `IdProvider`.
+  - `DatabaseModule` (`:core:database`) builds `TempoDatabase` and exposes DAOs.
+  - `DataStoreModule` (`:core:datastore`) provides the preferences `DataStore`.
+  - `DataModule` (`:app`) binds repository contracts to implementations.
 - Platform implementations are bound in `:platform:android` modules (or in
   `:app` when they need Android context).
 - Domain and model modules have no Hilt dependency, so a future non-Android
@@ -231,7 +236,7 @@ Screen ──events──► ViewModel ──► UseCase ──► Repository �
 | IDs and timestamps via providers | Use cases inject `IdProvider` and `TimeProvider` so records are deterministic in tests and IDs are not generated inside repositories. |
 | Tombstone deletes | Repositories mark rows deleted (`deleted_at`) rather than removing them, preserving history for Phase 8 synchronization. |
 | Repository contracts carry explicit timestamps | `deleteTask(id, deletedAt)` / `deleteHabit(id, deletedAt)` keep the clock in the domain, not the data layer. |
-| Hilt only at the app boundary | `:core:database`, `:core:datastore` and `:data` use `javax.inject` only; bindings live in `:app`, keeping data modules portable. |
+| Hilt modules live with their layer | `:core:database` owns `DatabaseModule` and `:core:datastore` owns `DataStoreModule`, so `:app` does not depend on Room or DataStore directly; repository bindings stay in `:app`. |
 | Schedule range from preferences | Hour-slot validation uses the user's configured range, not a hardcoded 6..23. |
 | Room 2.8.5 + DataStore 1.3.0 | Current stable releases compatible with AGP 9 / compileSdk 37. |
 

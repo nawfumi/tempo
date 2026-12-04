@@ -15,8 +15,9 @@ import javax.inject.Inject
 /**
  * Records a habit's state for a day.
  *
- * Reuses the existing log for `(habitId, date)` so the unique constraint is
- * never violated and the log keeps a stable identifier.
+ * The repository performs the `(habitId, date)` upsert atomically, so two
+ * concurrent updates for a day without an existing log cannot violate the
+ * unique index. The stored row (with its stable identifier) is returned.
  */
 class UpdateHabitStatusUseCase @Inject constructor(
     private val habitRepository: HabitRepository,
@@ -38,26 +39,14 @@ class UpdateHabitStatusUseCase @Inject constructor(
             return TempoResult.Failure(TempoError.NotFound("Habit $habitId was not found"))
         }
 
-        val existing = when (
-            val result = tempoCatching { habitLogRepository.getLog(habitId, date) }
-        ) {
-            is TempoResult.Success -> result.value
-            is TempoResult.Failure -> return result
-        }
+        val log = HabitLog(
+            id = idProvider.newId(),
+            habitId = habitId,
+            date = date,
+            status = status,
+            updatedAt = timeProvider.now(),
+        )
 
-        val now = timeProvider.now()
-        val log = existing?.copy(status = status, updatedAt = now)
-            ?: HabitLog(
-                id = idProvider.newId(),
-                habitId = habitId,
-                date = date,
-                status = status,
-                updatedAt = now,
-            )
-
-        return tempoCatching {
-            habitLogRepository.upsertLog(log)
-            log
-        }
+        return tempoCatching { habitLogRepository.upsertLog(log) }
     }
 }

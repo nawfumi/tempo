@@ -21,6 +21,12 @@ class CompleteTaskUseCase @Inject constructor(
             is TempoResult.Failure -> return result
         }
 
+        // Idempotent: re-applying the current state must not move the
+        // completion timestamp or mark the row dirty for synchronization.
+        if (existing.isCompleted == completed) {
+            return TempoResult.Success(existing)
+        }
+
         val now = timeProvider.now()
         val updated = existing.copy(
             isCompleted = completed,

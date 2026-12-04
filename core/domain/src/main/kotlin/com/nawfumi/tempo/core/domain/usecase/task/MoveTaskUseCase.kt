@@ -37,7 +37,10 @@ class MoveTaskUseCase @Inject constructor(
             is TempoResult.Failure -> return result
         }
 
-        TaskValidator.validate(existing.title, newHourSlot, preferences.scheduleHourRange)?.let {
+        // Only validate the hour slot when it changes; moving a task whose
+        // unchanged slot is outside a newly narrowed range must still work.
+        val hourSlotToValidate = if (newHourSlot == existing.hourSlot) null else newHourSlot
+        TaskValidator.validate(existing.title, hourSlotToValidate, preferences.scheduleHourRange)?.let {
             return TempoResult.Failure(it)
         }
 

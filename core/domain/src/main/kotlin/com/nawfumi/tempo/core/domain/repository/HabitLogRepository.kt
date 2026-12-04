@@ -15,6 +15,12 @@ interface HabitLogRepository {
     /** Returns the log for a habit and day, if one exists. */
     suspend fun getLog(habitId: String, date: LocalDate): HabitLog?
 
-    /** Inserts or replaces a log. `(habitId, date)` stays unique. */
-    suspend fun upsertLog(log: HabitLog)
+    /**
+     * Atomically inserts or updates the log for `(habitId, date)` and returns
+     * the stored row.
+     *
+     * Implementations must make the read/write atomic so concurrent updates for
+     * the same day cannot violate the unique `(habitId, date)` constraint.
+     */
+    suspend fun upsertLog(log: HabitLog): HabitLog
 }

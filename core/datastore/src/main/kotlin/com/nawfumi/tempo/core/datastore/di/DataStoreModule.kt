@@ -1,4 +1,4 @@
-package com.nawfumi.tempo.di
+package com.nawfumi.tempo.core.datastore.di
 
 import android.content.Context
 import androidx.datastore.core.DataStore

@@ -156,9 +156,9 @@ and register the feature's `NavGraphBuilder` extension in `TempoApp`.
      introduced).
 - Never use `fallbackToDestructiveMigration` in production.
 - User preferences live in DataStore (`:core:datastore`), not Room.
-- Hilt bindings for the database, DataStore and repositories stay in `:app`
-  (`DatabaseModule`, `DataStoreModule`, `DataModule`); data modules use
-  `javax.inject` only.
+- `DatabaseModule` lives in `:core:database` and `DataStoreModule` in
+  `:core:datastore`, so `:app` never depends on Room or DataStore directly.
+  Repository bindings (`DataModule`) stay in `:app`.
 
 ## Tests
 

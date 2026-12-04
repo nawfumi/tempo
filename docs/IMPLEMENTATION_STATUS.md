@@ -136,25 +136,30 @@ their build configuration and dependency boundaries in place.
   indices and unique `(habit_id, date)` constraint.
 - DAOs `TaskDao`, `HabitDao`, `HabitLogDao` including tombstone updates and
   date-range queries.
+- `HabitLogDao` upserts `(habit_id, date)` atomically in a transaction, so
+  concurrent updates cannot violate the unique index.
 - `Converters` for `LocalDate`, `Instant` and enums.
 - `DatabaseMigrations.ALL` registry (empty at version 1).
+- `DatabaseModule` provides the database and DAOs to Hilt.
 
 ### Preferences (`:core:datastore`)
 
 - `PreferencesRepositoryImpl` backed by DataStore Preferences, with defaults and
   safe enum parsing.
+- `DataStoreModule` provides the preferences `DataStore` to Hilt.
 
 ### Data layer (`:data`)
 
 - `TaskRepositoryImpl`, `HabitRepositoryImpl`, `HabitLogRepositoryImpl`.
 - Entity ↔ domain mappers; Room types never leave `:data`/`:core:database`.
 
-### Dependency injection (`:app`)
+### Dependency injection
 
-- `AppModule` adds `IdProvider`.
-- `DatabaseModule` builds `TempoDatabase` and exposes DAOs.
-- `DataStoreModule` provides the preferences `DataStore`.
-- `DataModule` binds repository contracts to implementations.
+- `AppModule` (`:app`) adds `IdProvider`.
+- `DatabaseModule` (`:core:database`) builds `TempoDatabase` and exposes DAOs.
+- `DataStoreModule` (`:core:datastore`) provides the preferences `DataStore`.
+- `DataModule` (`:app`) binds repository contracts to implementations.
+- `:app` no longer depends on Room or DataStore directly.
 - `SyncRepository` remains unbound until Phase 8.
 
 ## Verification
@@ -167,6 +172,7 @@ their build configuration and dependency boundaries in place.
 | Phase 2 module compile (`core:*`, `data`, `app` `assembleDebug`) | Passed (2m 23s, 408 tasks) |
 | Room schema export | Produced at `core/database/schemas/.../1.json` |
 | `.\gradlew.bat build` | Passed (5m 29s, 1493 tasks: lint, existing unit tests, debug + release assemble) |
+| `.\gradlew.bat build` after Phase 2 review fixes | Passed (1m 54s, 1504 tasks: lint, debug + release assemble incl. relocated Hilt modules) |
 
 The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 

@@ -67,6 +67,8 @@ Constraints and indexes:
 - Unique `(habit_id, date)` to prevent duplicate daily logs.
 - Index `(date)` for monthly queries.
 - Deleting a habit writes a tombstone and must not delete its logs.
+- Upserts are an atomic read-modify-write transaction on `(habit_id, date)`, so
+  concurrent updates cannot violate the unique index.
 
 ## Queries needed by features
 
@@ -89,7 +91,8 @@ Constraints and indexes:
 - `exportSchema = true`; the generated schema is committed under
   `core/database/schemas/`.
 - Migrations are registered through `DatabaseMigrations.ALL` and applied by
-  `Room.databaseBuilder(...).addMigrations(...)` in `:app`.
+  `Room.databaseBuilder(...).addMigrations(...)` in `DatabaseModule`
+  (`:core:database`).
 - No `fallbackToDestructiveMigration` in production.
 
 ## Migrations
