@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalDate
 
 /**
@@ -55,6 +57,11 @@ class TrackerViewModel @Inject constructor(
     private val currentMonth = TrackerMonth.from(today)
     private val selectedMonth = MutableStateFlow(currentMonth)
     private val refreshTrigger = MutableStateFlow(0)
+
+    // Serializes status writes and remembers the optimistic state so two rapid
+    // taps advance two steps instead of both reading the same stale value.
+    private val statusUpdatesMutex = Mutex()
+    private val optimisticStatuses = mutableMapOf<Pair<String, LocalDate>, HabitStatus>()
 
     val uiState: StateFlow<TrackerUiState> = combine(selectedMonth, refreshTrigger) { month, _ ->
         month
@@ -120,8 +127,13 @@ class TrackerViewModel @Inject constructor(
     }
 
     private fun rename(habit: Habit, name: String) {
+        val trimmedName = name.trim()
+        // Avoid a redundant write and a misleading confirmation when the name
+        // did not actually change.
+        if (trimmedName == habit.name) return
+
         viewModelScope.launch {
-            when (val result = renameHabit(habit.id, name)) {
+            when (val result = renameHabit(habit.id, trimmedName)) {
                 is TempoResult.Success -> _effects.send(TrackerUiEffect.HabitRenamed)
                 is TempoResult.Failure -> _effects.send(TrackerUiEffect.ShowError(result.error))
             }
@@ -141,16 +153,27 @@ class TrackerViewModel @Inject constructor(
         // Future days cannot be marked yet; the grid also disables them.
         if (date > today) return
 
-        val nextStatus = when (uiState.value.statusFor(habit.id, date)) {
-            HabitStatus.NONE -> HabitStatus.COMPLETED
-            HabitStatus.COMPLETED -> HabitStatus.MISSED
-            HabitStatus.MISSED -> HabitStatus.NONE
-        }
-
         viewModelScope.launch {
-            when (val result = updateHabitStatus(habit.id, date, nextStatus)) {
-                is TempoResult.Success -> Unit
-                is TempoResult.Failure -> _effects.send(TrackerUiEffect.ShowError(result.error))
+            statusUpdatesMutex.withLock {
+                val key = habit.id to date
+                val current = optimisticStatuses[key]
+                    ?: uiState.value.statusFor(habit.id, date)
+                val nextStatus = when (current) {
+                    HabitStatus.NONE -> HabitStatus.COMPLETED
+                    HabitStatus.COMPLETED -> HabitStatus.MISSED
+                    HabitStatus.MISSED -> HabitStatus.NONE
+                }
+                optimisticStatuses[key] = nextStatus
+
+                when (val result = updateHabitStatus(habit.id, date, nextStatus)) {
+                    is TempoResult.Success -> Unit
+                    is TempoResult.Failure -> {
+                        // Roll back the optimistic value so the next tap starts
+                        // from the persisted state again.
+                        optimisticStatuses.remove(key)
+                        _effects.send(TrackerUiEffect.ShowError(result.error))
+                    }
+                }
             }
         }
     }

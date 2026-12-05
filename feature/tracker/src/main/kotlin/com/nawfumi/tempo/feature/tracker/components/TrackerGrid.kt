@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,16 +32,20 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -54,13 +58,18 @@ import com.nawfumi.tempo.core.model.habit.HabitStatus
 import com.nawfumi.tempo.core.ui.format.formatMediumDate
 import com.nawfumi.tempo.feature.tracker.R
 import com.nawfumi.tempo.feature.tracker.TrackerMonth
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 
 private val NameColumnWidth = 140.dp
-private val HeaderHeight = 48.dp
-private val RowHeight = 48.dp
+private val HeaderMinHeight = 48.dp
+private val RowMinHeight = 48.dp
 private val CellSize = 40.dp
-private val CellSpacing = 2.dp
+
+// The visual cell stays compact while the interactive area meets the 48dp
+// minimum touch target from the design system.
+private val CellTouchTarget = 48.dp
 
 // ISO weekday order: Monday first, matching kotlinx-datetime's DayOfWeek.
 private val weekdayLetters = listOf("M", "T", "W", "T", "F", "S", "S")
@@ -72,20 +81,40 @@ private val weekdayLetters = listOf("M", "T", "W", "T", "F", "S", "S")
  * header and every row share one [ScrollState], so a horizontal drag on any row
  * keeps the whole grid aligned. Rows are keyed by habit id and the list is lazy,
  * so large habit lists stay responsive.
+ *
+ * Each row receives only its own logs, so a status change re-evaluates the
+ * affected row instead of every visible row. The current month scrolls near
+ * today on first display.
  */
 @Composable
 fun TrackerGrid(
     month: TrackerMonth,
     today: LocalDate,
     habits: List<Habit>,
-    statusFor: (String, LocalDate) -> HabitStatus,
+    logsByHabit: Map<String, Map<LocalDate, HabitStatus>>,
     onCycleStatus: (Habit, LocalDate) -> Unit,
     onRenameHabit: (Habit) -> Unit,
     onDeleteHabit: (Habit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val days = month.days
+    val days = remember(month) { month.days }
     val horizontalScroll = rememberScrollState()
+    val density = LocalDensity.current
+
+    LaunchedEffect(month, today) {
+        // Wait until the grid is measured so the scroll range is known.
+        snapshotFlow { horizontalScroll.maxValue }.first { it > 0 }
+        if (month == TrackerMonth.from(today)) {
+            val cellWidthPx = with(density) { CellTouchTarget.toPx() }
+            // Leave a little context before today rather than pinning it to
+            // the left edge.
+            val target = ((today.dayOfMonth - 3).coerceAtLeast(0) * cellWidthPx)
+                .roundToInt()
+            horizontalScroll.scrollTo(target)
+        } else {
+            horizontalScroll.scrollTo(0)
+        }
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         TrackerHeader(
@@ -106,7 +135,7 @@ fun TrackerGrid(
                     habit = habit,
                     days = days,
                     today = today,
-                    statusFor = statusFor,
+                    logs = logsByHabit[habit.id].orEmpty(),
                     onCycleStatus = onCycleStatus,
                     onRenameHabit = onRenameHabit,
                     onDeleteHabit = onDeleteHabit,
@@ -126,7 +155,7 @@ private fun TrackerHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(HeaderHeight),
+            .heightIn(min = HeaderMinHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.width(NameColumnWidth))
@@ -151,11 +180,17 @@ private fun DayHeaderCell(date: LocalDate, isToday: Boolean) {
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
+    val description = if (isToday) {
+        stringResource(R.string.tracker_day_today, formatMediumDate(date))
+    } else {
+        formatMediumDate(date)
+    }
 
     Column(
         modifier = Modifier
-            .width(CellSize + CellSpacing * 2)
-            .padding(vertical = TempoSpacing.xxs),
+            .width(CellTouchTarget)
+            .padding(vertical = TempoSpacing.xxs)
+            .clearAndSetSemantics { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -177,7 +212,7 @@ private fun HabitRow(
     habit: Habit,
     days: List<LocalDate>,
     today: LocalDate,
-    statusFor: (String, LocalDate) -> HabitStatus,
+    logs: Map<LocalDate, HabitStatus>,
     onCycleStatus: (Habit, LocalDate) -> Unit,
     onRenameHabit: (Habit) -> Unit,
     onDeleteHabit: (Habit) -> Unit,
@@ -186,7 +221,7 @@ private fun HabitRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(RowHeight),
+            .heightIn(min = RowMinHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -219,7 +254,7 @@ private fun HabitRow(
                 HabitCell(
                     habit = habit,
                     date = date,
-                    status = statusFor(habit.id, date),
+                    status = logs[date] ?: HabitStatus.NONE,
                     isToday = date == today,
                     isFuture = date > today,
                     onClick = { onCycleStatus(habit, date) },
@@ -307,16 +342,7 @@ private fun HabitCell(
 
     Box(
         modifier = Modifier
-            .padding(CellSpacing)
-            .size(CellSize)
-            .alpha(if (isFuture) 0.38f else 1f)
-            .clip(MaterialTheme.shapes.small)
-            .background(background)
-            .border(
-                width = borderWidth,
-                color = borderColor,
-                shape = MaterialTheme.shapes.small,
-            )
+            .size(CellTouchTarget)
             .clickable(
                 enabled = !isFuture,
                 onClickLabel = actionLabel,
@@ -325,31 +351,45 @@ private fun HabitCell(
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        when (status) {
-            HabitStatus.NONE -> {
-                if (!isFuture) {
-                    Box(
-                        modifier = Modifier
-                            .size(4.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.outlineVariant),
-                    )
+        Box(
+            modifier = Modifier
+                .size(CellSize)
+                .alpha(if (isFuture) 0.38f else 1f)
+                .clip(MaterialTheme.shapes.small)
+                .background(background)
+                .border(
+                    width = borderWidth,
+                    color = borderColor,
+                    shape = MaterialTheme.shapes.small,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            when (status) {
+                HabitStatus.NONE -> {
+                    if (!isFuture) {
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.outlineVariant),
+                        )
+                    }
                 }
+
+                HabitStatus.COMPLETED -> Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(TempoSpacing.lg + TempoSpacing.xxs),
+                )
+
+                HabitStatus.MISSED -> Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(TempoSpacing.lg + TempoSpacing.xxs),
+                )
             }
-
-            HabitStatus.COMPLETED -> Icon(
-                imageVector = Icons.Filled.Check,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(TempoSpacing.lg + TempoSpacing.xxs),
-            )
-
-            HabitStatus.MISSED -> Icon(
-                imageVector = Icons.Filled.Close,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(TempoSpacing.lg + TempoSpacing.xxs),
-            )
         }
     }
 }

@@ -73,8 +73,17 @@ fun TrackerScreen(
     val resources = LocalResources.current
 
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
-    var habitToRename by remember { mutableStateOf<Habit?>(null) }
-    var habitToDelete by remember { mutableStateOf<Habit?>(null) }
+    var habitToRenameId by rememberSaveable { mutableStateOf<String?>(null) }
+    var habitToDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // Resolve the ids against the current list so rotation restores the dialog
+    // without holding a non-saveable Habit instance.
+    val habitToRename = habitToRenameId?.let { id ->
+        uiState.habits.firstOrNull { it.id == id }
+    }
+    val habitToDelete = habitToDeleteId?.let { id ->
+        uiState.habits.firstOrNull { it.id == id }
+    }
 
     val addedMessage = stringResource(R.string.tracker_habit_added)
     val renamedMessage = stringResource(R.string.tracker_habit_renamed)
@@ -103,8 +112,8 @@ fun TrackerScreen(
         snackbarHostState = snackbarHostState,
         onEvent = viewModel::onEvent,
         onAddHabit = { showAddDialog = true },
-        onRenameHabit = { habitToRename = it },
-        onDeleteHabit = { habitToDelete = it },
+        onRenameHabit = { habitToRenameId = it.id },
+        onDeleteHabit = { habitToDeleteId = it.id },
         modifier = modifier,
     )
 
@@ -128,9 +137,9 @@ fun TrackerScreen(
             confirmLabel = stringResource(R.string.tracker_save),
             onConfirm = { name ->
                 viewModel.onEvent(TrackerUiEvent.RenameHabit(habit, name))
-                habitToRename = null
+                habitToRenameId = null
             },
-            onDismiss = { habitToRename = null },
+            onDismiss = { habitToRenameId = null },
         )
     }
 
@@ -141,9 +150,9 @@ fun TrackerScreen(
             confirmLabel = stringResource(R.string.tracker_delete),
             onConfirm = {
                 viewModel.onEvent(TrackerUiEvent.DeleteHabit(habit))
-                habitToDelete = null
+                habitToDeleteId = null
             },
-            onDismiss = { habitToDelete = null },
+            onDismiss = { habitToDeleteId = null },
             dismissLabel = stringResource(R.string.tracker_cancel),
         )
     }
@@ -219,7 +228,7 @@ private fun TrackerContent(
                             month = uiState.month,
                             today = uiState.today,
                             habits = uiState.habits,
-                            statusFor = uiState::statusFor,
+                            logsByHabit = uiState.logsByHabit,
                             onCycleStatus = { habit, date ->
                                 onEvent(TrackerUiEvent.CycleStatus(habit, date))
                             },

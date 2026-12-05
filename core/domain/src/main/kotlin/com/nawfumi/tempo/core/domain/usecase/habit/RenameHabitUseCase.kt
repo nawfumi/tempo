@@ -29,6 +29,11 @@ class RenameHabitUseCase @Inject constructor(
         val trimmedName = name.trim()
         HabitValidator.validate(trimmedName)?.let { return TempoResult.Failure(it) }
 
+        // No-op rename: skip the write and timestamp bump.
+        if (trimmedName == existing.name) {
+            return TempoResult.Success(existing)
+        }
+
         val updated = existing.copy(
             name = trimmedName,
             updatedAt = timeProvider.now(),

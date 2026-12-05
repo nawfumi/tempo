@@ -251,8 +251,17 @@ their build configuration and dependency boundaries in place.
   highlight today with a primary border and disable future days.
 - Habit management uses an add/rename dialog with a non-blank name requirement
   and a delete confirmation that explains logs are preserved.
-- Each cell has a content description and click action for accessibility, and
-  every status change is persisted immediately through `UpdateHabitStatusUseCase`.
+- Cells are 40dp visually but expose a 48dp touch target; rows and the header use
+  `heightIn` so larger system font scales are not clipped.
+- Each cell has a content description and click action for accessibility; day
+  headers expose a full date ("Today, Dec 5") to TalkBack.
+- The current month auto-scrolls near today on first display; historical months
+  start at day 1.
+- Status writes are serialized with an optimistic status map, so rapid taps
+  advance the cycle instead of both reading the same stale value.
+- Add, rename and delete dialog state is saved across configuration changes by
+  storing the selected habit id.
+- Every status change is persisted immediately through `UpdateHabitStatusUseCase`.
 - Stable habit-id keys and the lazy row list keep large habit lists responsive.
 
 ## Verification
