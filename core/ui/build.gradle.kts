@@ -9,6 +9,8 @@ android {
 dependencies {
     implementation(project(":core:designsystem"))
 
+    api(libs.kotlinx.datetime)
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)

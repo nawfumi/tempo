@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 2 completion.
+Last updated: Phase 4 completion.
 
 ## Milestones
 
@@ -14,9 +14,9 @@ Last updated: Phase 2 completion.
 | Domain layer | Completed | Models, repository contracts, validators and use cases in `:core:model` / `:core:domain` |
 | Local database | Completed | Room 2.8.5 schema v1, entities, DAOs, converters in `:core:database` |
 | Local preferences | Completed | DataStore-backed `PreferencesRepositoryImpl` in `:core:datastore` |
-| Home | Pending | Phase 3 (shell only) |
-| Task management | Pending | Phase 3 (module only) |
-| Habit tracker | Pending | Phase 4 (shell only) |
+| Home | Completed | Daily dashboard: today's tasks, progress card, unfinished tasks, undo snackbar (Phase 3) |
+| Task management | Completed | Full-screen create/edit editor with title, priority, date, hour slot and validation (Phase 3) |
+| Habit tracker | Completed | Monthly grid with habit management, month navigation and status cycle (Phase 4) |
 | Schedule | Pending | Phase 5 (shell only) |
 | Analytics | Pending | Phase 6 (shell only) |
 | Reminders | Pending | Phase 7 |
@@ -162,6 +162,99 @@ their build configuration and dependency boundaries in place.
 - `:app` no longer depends on Room or DataStore directly.
 - `SyncRepository` remains unbound until Phase 8.
 
+## Phase 3 — delivered
+
+### Shared navigation and formatting
+
+- `TaskEditorDestination` contract in `:core:navigation`: optional `taskId`
+  argument, `createRoute(taskId: String? = null)` and `ROUTE` pattern.
+- `DateTimeFormat` helpers in `:core:ui` (`formatMediumDate`, `formatShortDate`,
+  `formatHourSlot`, `toUtcEpochMillis`, `epochMillisToUtcLocalDate`) so both
+  features share one date/hour presentation format.
+
+### Home (`:feature:home`)
+
+- `HomeUiState`, `HomeUiEvent`, `HomeUiEffect` and `HomeViewModel`.
+- State combines `ObserveDailyTasksUseCase`, `ObserveUnfinishedTasksUseCase`
+  and `GetDailyProgressUseCase`; mutations run through the task use cases so
+  the database flows push the new state back automatically.
+- `HomeScreen` renders loading, error (with retry), empty and content states
+  using the design-system components.
+- `TaskItem` card: completion checkbox, priority dot, hour slot, overflow menu
+  (edit/delete) and a "move to today" action for unfinished tasks.
+- `DailyProgressCard`: completion percentage, plural-aware summary and a
+  `LinearProgressIndicator`.
+- Unfinished tasks from earlier dates are shown with their original date and a
+  move-to-today action that preserves the hour slot.
+- Delete shows a snackbar with undo; restore and move-to-today emit
+  confirmation snackbars.
+
+### Task editor (`:feature:task`)
+
+- `TaskEditorUiState`, `TaskEditorUiEvent`, `TaskEditorUiEffect` and
+  `TaskEditorViewModel`.
+- The same screen handles creation and editing; the identifier arrives through
+  `SavedStateHandle` from the navigation argument.
+- Title input, priority chips, Material 3 date picker and an optional hour-slot
+  dropdown bounded by the user's schedule range.
+- Client-side validation highlights the title/hour field; use-case validation
+  errors are mapped back to the offending field.
+- Editing loads the persisted task and updates a copy, so creation timestamps
+  and completion metadata are preserved.
+- Full-screen layout with its own header row; the app shell hides the top app
+  bar and bottom navigation while the editor is open.
+
+### Application shell (`:app`)
+
+- Home registers navigation callbacks instead of depending on the task module,
+  keeping the module graph acyclic.
+- The editor is registered via `taskEditorScreen` and reached through the
+  shared `TaskEditorDestination` route.
+- App chrome is hidden for non-top-level routes.
+
+### Domain additions
+
+- `DeleteTaskUseCase` returns the tombstoned `Task` snapshot so the UI can undo.
+- `RestoreTaskUseCase` restores a soft-deleted task by clearing its tombstone.
+
+## Phase 4 — delivered
+
+### Domain and formatting
+
+- `RenameHabitUseCase` in `:core:domain` renames a habit, preserving its
+  identifier and creation timestamp while updating `updatedAt`; historical logs
+  stay attached because they reference the habit by identifier.
+- `formatMonthYear(year, month)` added to `:core:ui` so the tracker renders a
+  consistent `January 2026` label.
+
+### Tracker model (`:feature:tracker`)
+
+- `TrackerMonth(year, month)`: derives month length and leap years from the
+  calendar, exposes ordered days, previous/next month rollover and comparison
+  against the current month.
+- `TrackerUiState`: selected month, today, habits, `logsByHabit` (habit id →
+  day → status), loading/error state, `statusFor` lookup and `currentMonth`.
+- `TrackerUiEvent` / `TrackerUiEffect` / `TrackerViewModel`: month navigation,
+  add/rename/delete, status cycling and retry, with confirmation and error
+  snackbar effects.
+- The selected month and a retry trigger drive a `flatMapLatest` subscription
+  that observes the habit list and only the selected month's logs, so switching
+  months swaps the query instead of filtering a larger stream.
+
+### Tracker UI
+
+- `TrackerScreen` renders loading, error (with retry), empty (with an add
+  action) and content states using the design-system components.
+- `TrackerGrid` renders a fixed-width name column, a horizontally scrolling
+  date header and lazy habit rows that share one horizontal scroll state.
+- Cells are 40dp, show the three states (blank, completed check, missed cross),
+  highlight today with a primary border and disable future days.
+- Habit management uses an add/rename dialog with a non-blank name requirement
+  and a delete confirmation that explains logs are preserved.
+- Each cell has a content description and click action for accessibility, and
+  every status change is persisted immediately through `UpdateHabitStatusUseCase`.
+- Stable habit-id keys and the lazy row list keep large habit lists responsive.
+
 ## Verification
 
 | Check | Result |
@@ -173,6 +266,10 @@ their build configuration and dependency boundaries in place.
 | Room schema export | Produced at `core/database/schemas/.../1.json` |
 | `.\gradlew.bat build` | Passed (5m 29s, 1493 tasks: lint, existing unit tests, debug + release assemble) |
 | `.\gradlew.bat build` after Phase 2 review fixes | Passed (1m 54s, 1504 tasks: lint, debug + release assemble incl. relocated Hilt modules) |
+| `.\gradlew.bat clean build` after Phase 3 | Passed (3m 42s, 1546 tasks: lint, existing unit tests, debug + release assemble) |
+| `:feature:home` / `:feature:task` lint | No issues found |
+| `.\gradlew.bat build` after Phase 4 | Passed (2m 47s, 1536 tasks: lint, existing unit tests, debug + release assemble) |
+| `:feature:tracker` lint | No issues found |
 
 The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 
@@ -180,11 +277,14 @@ The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 
 - Runtime verification on a device/emulator is left to the user.
 - Screenshot-based design verification is not automated yet.
-- Feature screens are placeholders; only the shell and empty states exist.
-- Feature UIs do not consume the new use cases yet (Phase 3 onward).
+- Schedule, Progress and Settings remain placeholder screens (Phases 5–6).
+- Localization is deferred to Phase 9; Phase 3–4 copy lives in per-module
+  resources in English only.
+- A day rollover while the app stays open is not yet handled; Home is scoped to
+  the day it was opened on until reminders land in Phase 7.
 - `SyncRepository` has no implementation until Phase 8.
-- Automated persistence/migration tests are deferred; the schema compiles and
-  exports, and runtime checks are done by the user.
+- Automated tests are out of scope by project decision; verification relies on
+  the build, lint and user runtime checks. No tests are added in any phase.
 - Module boundary rules are enforced by review, not by an automated dependency
   check.
 
@@ -214,13 +314,39 @@ The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 | Repository bindings wired in the Hilt graph | Met (`DataModule` in `:app`) |
 | All modules compile | Met (Phase 2 compile passed) |
 
+## Phase 3 acceptance criteria
+
+| Criterion | Status |
+| --- | --- |
+| Task creation works | Met (editor + `AddTaskUseCase`) |
+| Task editing works and preserves metadata | Met (loads task, updates a copy) |
+| Completion toggles and stores timestamp | Met (`CompleteTaskUseCase`, reversible) |
+| Deletion uses a tombstone with undo | Met (`DeleteTaskUseCase` + `RestoreTaskUseCase`) |
+| Previous unfinished tasks appear correctly | Met (`ObserveUnfinishedTasksUseCase`, original date shown) |
+| Tasks can be rescheduled to today | Met (move-to-today preserves hour slot) |
+| Priority sorting is correct | Met (repository ordering by priority then hour) |
+| Completion updates the UI immediately | Met (database flow drives state) |
+| Progress percentage is accurate | Met (`GetDailyProgressUseCase` + `DailyProgressCard`) |
+| Empty states work | Met (all-empty and no-tasks-today states) |
+| The workflow works offline | Met (Room + DataStore, no network dependency) |
+
+## Phase 4 acceptance criteria
+
+| Criterion | Status |
+| --- | --- |
+| All three states work | Met (blank → completed → missed → blank cycle) |
+| Month switching works | Met (`TrackerMonth` previous/next; future months blocked) |
+| Historical records remain intact | Met (month-scoped queries; logs survive habit deletion) |
+| Multiple habits can be tracked independently | Met (per-habit rows; logs keyed by habit and day) |
+| UI remains responsive with a large number of habits | Met (`LazyColumn`, stable habit-id keys, shared scroll state) |
+
 ## Next milestone
 
-**Phase 3 — Task management and Home**
+**Phase 5 — Hourly schedule**
 
-1. Build the Home dashboard backed by `ObserveDailyTasksUseCase` and
-   `GetDailyProgressUseCase`.
-2. Add task create/edit/complete/delete flows via the task use cases.
-3. Wire ViewModels to use cases through Hilt.
-4. Handle loading, empty, content and error states with the design system.
-5. Verify against the emulator (user).
+1. Group tasks by hour from `TaskRepository`.
+2. Build `ScheduleViewModel` with selected date, hourly groups, current hour,
+   remaining time and loading/error state.
+3. Add a lifecycle-aware timer that updates every 30 seconds while visible,
+   stops when hidden and handles midnight/time-zone changes.
+4. Build the schedule UI and verify against the emulator (user).

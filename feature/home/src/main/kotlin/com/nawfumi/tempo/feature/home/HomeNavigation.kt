@@ -6,9 +6,21 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.nawfumi.tempo.core.navigation.TopLevelDestination
 
-/** Registers the Home destination with the application navigation graph. */
-fun NavGraphBuilder.homeScreen() {
+/**
+ * Registers the Home destination with the application navigation graph.
+ *
+ * The feature exposes navigation callbacks instead of depending on the task
+ * feature, keeping the module graph acyclic.
+ */
+fun NavGraphBuilder.homeScreen(
+    onAddTask: () -> Unit,
+    onEditTask: (String) -> Unit,
+) {
     composable(route = TopLevelDestination.Home.route) {
-        HomeScreen(modifier = Modifier.fillMaxSize())
+        HomeScreen(
+            onAddTask = onAddTask,
+            onEditTask = onEditTask,
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }

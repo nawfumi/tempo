@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="task_editor_title_new">New task</string>
+    <string name="task_editor_title_edit">Edit task</string>
+    <string name="task_editor_back">Back</string>
+    <string name="task_editor_title_label">Task title</string>
+    <string name="task_editor_title_placeholder">What needs to be done?</string>
+    <string name="task_editor_priority_label">Priority</string>
+    <string name="task_editor_priority_low">Low</string>
+    <string name="task_editor_priority_medium">Medium</string>
+    <string name="task_editor_priority_high">High</string>
+    <string name="task_editor_date_label">Date</string>
+    <string name="task_editor_change_date">Change</string>
+    <string name="task_editor_hour_label">Hour</string>
+    <string name="task_editor_any_time">Any time</string>
+    <string name="task_editor_save">Save task</string>
+    <string name="task_editor_saving">Saving…</string>
+    <string name="task_editor_cancel">Cancel</string>
+    <string name="task_editor_ok">OK</string>
+    <string name="task_editor_error_title_required">Enter a task title.</string>
+    <string name="task_editor_error_hour_range">Choose an hour between %1$d:00 and %2$d:00.</string>
+    <string name="task_editor_error_title">Couldn\'t open the task</string>
+    <string name="task_editor_error_validation">Please check the task details and try again.</string>
+    <string name="task_editor_error_not_found">That task no longer exists.</string>
+    <string name="task_editor_error_storage">Something went wrong while saving. Please try again.</string>
+    <string name="task_editor_retry">Try again</string>
+    <string name="task_editor_loading">Loading task…</string>
+</resources>

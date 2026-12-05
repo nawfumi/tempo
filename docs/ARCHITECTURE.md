@@ -248,5 +248,3 @@ Screen ──events──► ViewModel ──► UseCase ──► Repository �
 - Type-safe Navigation Compose routes.
 - Automated module-boundary checks (for example the Gradle dependency-analysis
   plugin).
-- Automated persistence tests (Robolectric/`MigrationTestHelper`) and a
-  dependency-analysis task.

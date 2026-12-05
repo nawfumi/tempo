@@ -18,13 +18,13 @@
 # Build the debug APK (all app dependencies)
 .\gradlew.bat :app:assembleDebug
 
-# Compile every module and run unit tests
+# Compile every module, run lint and any existing tests
 .\gradlew.bat build
 
-# Run all JVM unit tests only
+# Run the existing JVM unit tests (no new tests are added)
 .\gradlew.bat testDebugUnitTest
 
-# Run unit tests for one module
+# Run existing tests for one module
 .\gradlew.bat :core:common:testDebugUnitTest
 
 # Static analysis
@@ -152,33 +152,20 @@ and register the feature's `NavGraphBuilder` extension in `TempoApp`.
   1. Update the entity.
   2. Increment `TempoDatabase.version`.
   3. Add an explicit `Migration(old, new)` to `DatabaseMigrations.ALL`.
-  4. Verify existing rows survive (add a migration test when tests are
-     introduced).
+  4. Verify existing rows survive via runtime checks on the emulator.
 - Never use `fallbackToDestructiveMigration` in production.
 - User preferences live in DataStore (`:core:datastore`), not Room.
 - `DatabaseModule` lives in `:core:database` and `DataStoreModule` in
   `:core:datastore`, so `:app` never depends on Room or DataStore directly.
   Repository bindings (`DataModule`) stay in `:app`.
 
-## Tests
+## Testing policy
 
-| Type | Location | Tooling |
-| --- | --- | --- |
-| Unit tests | `src/test/kotlin` | JUnit 4, `kotlinx-coroutines-test` |
-| Instrumented / UI tests | `src/androidTest/kotlin` | AndroidJUnit4, Compose UI test |
-| Shared test utilities | `:core:testing` | `MainDispatcherRule`, fakes |
-
-Guidelines:
-
-- Test business rules and use cases, not implementation details.
-- Use `MainDispatcherRule` for anything touching `Dispatchers.Main`.
-- Inject fixed `TimeProvider` and `TestDispatcher` instances; never depend on
-  the wall clock in tests.
-- Inject a deterministic `IdProvider` when asserting generated identifiers.
-- Add a database migration test for every schema change (when persistence tests
-  are introduced).
-- Keep test names descriptive, for example
-  `` `today uses the configured time zone` ``.
+Automated tests are out of scope by project decision; no new tests are added in
+any phase. The pre-existing `:core:common` and `:core:navigation` unit tests and
+the `:core:testing` utilities remain for reference, but feature, ViewModel,
+database and UI work is verified through the build, lint and runtime checks on
+the emulator.
 
 ## Commit conventions
 

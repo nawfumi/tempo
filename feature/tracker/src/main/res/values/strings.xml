@@ -2,4 +2,33 @@
 <resources>
     <string name="tracker_empty_title">No habits yet</string>
     <string name="tracker_empty_message">Habits you add will appear here as a monthly grid.</string>
+    <string name="tracker_empty_action">Add habit</string>
+    <string name="tracker_add_habit">Add habit</string>
+    <string name="tracker_add_dialog_title">New habit</string>
+    <string name="tracker_rename_dialog_title">Rename habit</string>
+    <string name="tracker_habit_name_label">Habit name</string>
+    <string name="tracker_habit_name_placeholder">e.g. Read 20 pages</string>
+    <string name="tracker_save">Save</string>
+    <string name="tracker_cancel">Cancel</string>
+    <string name="tracker_rename">Rename</string>
+    <string name="tracker_delete">Delete</string>
+    <string name="tracker_habit_actions">Actions for %1$s</string>
+    <string name="tracker_delete_title">Delete habit?</string>
+    <string name="tracker_delete_message">Delete “%1$s”? The habit will be hidden; its past logs are kept.</string>
+    <string name="tracker_habit_added">Habit added</string>
+    <string name="tracker_habit_renamed">Habit renamed</string>
+    <string name="tracker_habit_deleted">Habit deleted</string>
+    <string name="tracker_previous_month">Previous month</string>
+    <string name="tracker_next_month">Next month</string>
+    <string name="tracker_loading">Loading your habits…</string>
+    <string name="tracker_error_title">Couldn\'t load your habits</string>
+    <string name="tracker_error_validation">Please check the habit name and try again.</string>
+    <string name="tracker_error_not_found">That habit no longer exists.</string>
+    <string name="tracker_error_storage">Something went wrong while saving. Please try again.</string>
+    <string name="tracker_retry">Try again</string>
+    <string name="tracker_status_none">Not tracked</string>
+    <string name="tracker_status_completed">Completed</string>
+    <string name="tracker_status_missed">Missed</string>
+    <string name="tracker_cell_description">%1$s, %2$s: %3$s</string>
+    <string name="tracker_cell_action">Change habit status</string>
 </resources>

@@ -1,5 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_empty_title">No tasks yet</string>
-    <string name="home_empty_message">Tasks you create will appear here, together with your daily progress.</string>
+    <string name="home_today_label">Today</string>
+    <string name="home_progress_title">Daily progress</string>
+    <string name="home_progress_empty">Add a task to start tracking your day.</string>
+    <plurals name="home_progress_summary">
+        <item quantity="one">%1$d of %2$d task completed</item>
+        <item quantity="other">%1$d of %2$d tasks completed</item>
+    </plurals>
+    <string name="home_progress_percent">%1$d%%</string>
+    <string name="home_section_today">Today\'s tasks</string>
+    <string name="home_section_unfinished">Unfinished</string>
+    <string name="home_section_unfinished_subtitle">From earlier days</string>
+    <string name="home_empty_all_title">Your day is clear</string>
+    <string name="home_empty_all_message">Create your first task to get started.</string>
+    <string name="home_empty_today_title">No tasks for today</string>
+    <string name="home_empty_today_message">Create a task to plan your day.</string>
+    <string name="home_add_task">Add task</string>
+    <string name="home_priority_high">High</string>
+    <string name="home_priority_medium">Medium</string>
+    <string name="home_priority_low">Low</string>
+    <string name="home_task_original_date">Originally %1$s</string>
+    <string name="home_task_actions">Task actions</string>
+    <string name="home_task_toggle_completion">Toggle completion for %1$s</string>
+    <string name="home_task_edit">Edit</string>
+    <string name="home_task_delete">Delete</string>
+    <string name="home_task_move_to_today">Move to today</string>
+    <string name="home_task_deleted">Task deleted</string>
+    <string name="home_task_restored">Task restored</string>
+    <string name="home_task_moved">Task moved to today</string>
+    <string name="home_undo">Undo</string>
+    <string name="home_retry">Try again</string>
+    <string name="home_error_title">Couldn\'t load your tasks</string>
+    <string name="home_error_validation">Please check the task details and try again.</string>
+    <string name="home_error_not_found">That task no longer exists.</string>
+    <string name="home_error_storage">Something went wrong while saving. Please try again.</string>
+    <string name="home_loading">Loading your day…</string>
 </resources>

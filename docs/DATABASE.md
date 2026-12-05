@@ -108,15 +108,9 @@ For every schema change:
 
 ## Testing
 
-Persistence is currently verified by the build (Room compiles the schema and
-DAOs) and by user runtime checks on the emulator. Automated database tests are
-intentionally deferred for now; when added, they should cover:
-
-- In-memory Room tests for CRUD and constraints.
-- Date-range query tests (including leap years and month boundaries).
-- Duplicate habit-log prevention test.
-- Tombstone behaviour tests (deleted records stay deleted after merge).
-- Migration tests from every previous schema version.
+Automated tests are out of scope by project decision. Persistence is verified
+by the build (Room compiles the schema and DAOs) and by user runtime checks on
+the emulator. No test suites are added in any phase.
 
 ## Deferred models
 
