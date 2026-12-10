@@ -4,8 +4,9 @@
 
 Phase 1 established the module boundaries, dependency injection, design system
 and navigation shell. Phase 2 added the domain model, repository contracts, use
-cases and the Room/DataStore persistence implementations. Feature screens still
-use placeholders until Phase 3.
+cases and the Room/DataStore persistence implementations. Phases 3–6 delivered
+the Home dashboard, task editor, monthly tracker, hourly schedule and progress
+analytics.
 
 ## Goals
 
@@ -79,15 +80,17 @@ Business code injects these abstractions instead of touching `Dispatchers`,
 
 Platform-independent domain entities and enums: `Task`, `TaskPriority`, `Habit`,
 `HabitLog`, `HabitStatus`, `SyncStatus`, `SyncResult`, `DailyProgress`,
-`MonthlyProgress`, `WeeklySummary`, `ThemeMode`, `UserPreferences`.
+`MonthlyProgress`, `WeeklySummary`, `HourlyProgress`, `HabitCompletion`,
+`ThemeMode`, `UserPreferences`.
 
 ### `:core:domain`
 
 Repository contracts (`TaskRepository`, `HabitRepository`,
 `HabitLogRepository`, `PreferencesRepository`, `SyncRepository`), validators and
-use cases. No Android, Compose, Room or Hilt types. Constructor injection of
-`DispatcherProvider`, `TimeProvider` and `IdProvider` is allowed. Use cases
-return `TempoResult` rather than throwing.
+use cases. Analytics use cases aggregate observed tasks and habit logs; their
+rules are documented in [ANALYTICS.md](ANALYTICS.md). No Android, Compose, Room or
+Hilt types. Constructor injection of `DispatcherProvider`, `TimeProvider` and
+`IdProvider` is allowed. Use cases return `TempoResult` rather than throwing.
 
 ### `:core:database`
 

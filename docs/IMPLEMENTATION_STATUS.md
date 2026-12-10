@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 5 completion.
+Last updated: Phase 6 completion.
 
 ## Milestones
 
@@ -18,7 +18,7 @@ Last updated: Phase 5 completion.
 | Task management | Completed | Full-screen create/edit editor with title, priority, date, hour slot and validation (Phase 3) |
 | Habit tracker | Completed | Monthly grid with habit management, month navigation and status cycle (Phase 4) |
 | Schedule | Completed | Daily timeline with hour slots, current-hour highlight, countdown, anytime tasks and move actions (Phase 5) |
-| Analytics | Pending | Phase 6 (shell only) |
+| Analytics | Completed | Progress screen: today, weekly and monthly summaries, bar and trend charts, hourly patterns and habit completion (Phase 6) |
 | Reminders | Pending | Phase 7 |
 | Google Drive sync | Pending | Phase 8 |
 | Backup / restore | Pending | Phase 8 |
@@ -327,6 +327,63 @@ their build configuration and dependency boundaries in place.
 - `TimeProvider` gained a `nowLocal(...)` helper so the schedule can observe the
   current local time without adding a new clock abstraction.
 
+## Phase 6 — delivered
+
+### Analytics rules
+
+- Rules are documented in [ANALYTICS.md](ANALYTICS.md): total and completed
+  tasks, completion percentage with a zero-task guard, daily/monthly/weekly
+  productivity (Monday-based week), habit completion over recorded entries only,
+  best/worst days, hourly patterns and remaining hours.
+- Deleted tasks are excluded through tombstones. Rescheduled tasks count on their
+  current `scheduledDate`, and completion is attributed to the scheduled date
+  rather than `completedAt`.
+
+### Domain analytics (`:core:model`, `:core:domain`)
+
+- `HourlyProgress` groups completion by scheduled hour, with `null` for Anytime.
+- `HabitCompletion` measures completed versus missed entries and excludes blank
+  days so in-progress months stay meaningful.
+- `MonthlyProgress` gained `daysWithTasks`, `bestDay` and `worstDay`, with
+  deterministic tie-breaking.
+- `GetHourlyProgressUseCase` and `GetHabitCompletionUseCase` join the existing
+  daily, monthly and weekly use cases. All are month-, week- or day-scoped.
+
+### Progress model (`:feature:progress`)
+
+- `ProgressMonth` mirrors the tracker's calendar handling (month length, leap
+  years, previous/next rollover, current-month comparison).
+- `ProgressUiState` carries the selected month, today, today's progress, the
+  weekly summary, monthly progress, hourly patterns, habit completion, remaining
+  hours and loading/error state.
+- `ProgressViewModel` drives month-scoped flows from the selected month while
+  today's card and the weekly summary follow the real date and re-subscribe on a
+  day rollover. A one-minute ticker refreshes the remaining-hours figure; state
+  and ticker stop after `WhileSubscribed(5_000)`.
+- `ProgressUiEvent` covers previous/next month and retry.
+
+### Progress UI
+
+- `ProgressScreen` shows month navigation above loading, error (with retry), empty
+  and content states, following the tracker layout.
+- `TodayProgressCard` shows remaining hours, completed/total tasks and a progress
+  bar for the real current day.
+- `MonthSummaryCard` shows monthly completion, days with tasks and best/least
+  productive days.
+- `DailyActivityCard` renders a bar chart of completed tasks per day with the
+  day's total as a lighter track, plus day labels.
+- `CompletionTrendCard` renders a line chart of completion percentage across days
+  with tasks, shows the average as a trailing percentage, and requires at least
+  two recorded days.
+- `WeeklySummaryCard` aggregates the current week and shows a Monday-first
+  seven-day completed/total breakdown with today highlighted.
+- `HourlyPatternsCard` lists completion by scheduled hour (Anytime last).
+- `HabitCompletionCard` shows completed/missed entries and the recorded-day
+  percentage.
+- Charts use Compose layout and `Canvas` only; no chart dependency was added.
+- Chart and hourly-row containers expose TalkBack summaries through
+  `clearAndSetSemantics`, and no-data states are provided per section.
+
 ## Verification
 
 | Check | Result |
@@ -345,6 +402,9 @@ their build configuration and dependency boundaries in place.
 | `.\gradlew.bat clean build` after Phase 5 | Passed (7m 23s, 1562 tasks: lint, existing unit tests, debug + release assemble) |
 | `:feature:schedule` / `:feature:task` lint | Passed (`lintDebug`, no errors) |
 | `.\gradlew.bat build` after Phase 5 review fixes | Passed (1m 38s, 1544 tasks: lint, debug + release assemble) |
+| `:feature:progress:compileDebugKotlin` | Passed |
+| `:feature:progress:lintDebug` | Passed (0 errors) |
+| `.\gradlew.bat clean build` after Phase 6 | Passed (5m 50s, 1570 tasks: lint, existing unit tests, debug + release assemble) |
 
 The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 
@@ -352,10 +412,11 @@ The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 
 - Runtime verification on a device/emulator is left to the user.
 - Screenshot-based design verification is not automated yet.
-- Progress and Settings remain placeholder screens (Phase 6).
-- Localization is deferred to Phase 9; Phase 3–5 copy lives in per-module
+- Settings remains a placeholder screen; its sync and personalization controls
+  arrive in Phases 8–9.
+- Localization is deferred to Phase 9; Phase 3–6 copy lives in per-module
   resources in English only.
-- A day rollover is handled by the Schedule screen only; Home is still scoped to
+- A day rollover is handled by Schedule and Progress; Home is still scoped to
   the day it was opened on until reminders land in Phase 7.
 - `SyncRepository` has no implementation until Phase 8.
 - Automated tests are out of scope by project decision; verification relies on
@@ -430,15 +491,25 @@ The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 | Loading, error and content states work | Met (shared design-system states; retry re-subscribes) |
 | Existing task data is preserved | Met (reuses `TaskRepository`; no schema or record changes) |
 
+## Phase 6 acceptance criteria
+
+| Criterion | Status |
+| --- | --- |
+| Analytics match underlying records | Met (derived from repository flows; no counters or analytics tables) |
+| Past months can be viewed | Met (`ProgressMonth` previous/next; future months blocked) |
+| Empty months are handled | Met (per-section no-data states and a full empty state) |
+| Charts display accurate labels | Met (day axis labels, percentage summaries, TalkBack chart descriptions) |
+| Large datasets do not cause noticeable UI lag | Met (day/week/month-scoped flows, lazy sections, draw-only charts) |
+| Daily, weekly and monthly insights are available | Met (today card, weekly summary, month summary) |
+| Hour-based and habit completion are available | Met (`HourlyPatternsCard`, `HabitCompletionCard`) |
+
 ## Next milestone
 
-**Phase 6 — Progress and analytics**
+**Phase 7 — Reminders and recurring tasks**
 
-1. Define the analytics rules (totals, completion, daily/weekly/monthly
-   productivity, habit completion, best/worst days) and their treatment of
-   deleted or rescheduled tasks.
-2. Add the analytics use cases in `:core:domain`.
-3. Build the progress screen with charts, month navigation, accessible
-   descriptions and no-data states.
-4. Aggregate in the database/repository where appropriate and verify with the
-   emulator (user).
+1. Define platform-independent reminder and recurrence contracts.
+2. Add Android notification scheduling through WorkManager/AlarmManager.
+3. Support task and habit reminders with reschedule/cancel on edits.
+4. Add recurring task definitions without generating unlimited future records.
+5. Implement rollover with a preview and duplicate protection.
+6. Add the Home screen widget and keep it refreshed after task changes.

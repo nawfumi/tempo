@@ -2,4 +2,58 @@
 <resources>
     <string name="progress_empty_title">No insights yet</string>
     <string name="progress_empty_message">Complete a few tasks to see your productivity trends.</string>
+    <string name="progress_loading">Loading your insights…</string>
+    <string name="progress_error_title">Couldn\'t load your insights</string>
+    <string name="progress_error_validation">Please check your task details and try again.</string>
+    <string name="progress_error_not_found">Some of that data no longer exists.</string>
+    <string name="progress_error_storage">Something went wrong while loading. Please try again.</string>
+    <string name="progress_retry">Retry</string>
+    <string name="progress_previous_month">Previous month</string>
+    <string name="progress_next_month">Next month</string>
+
+    <string name="progress_today_title">Today</string>
+    <string name="progress_remaining_hours">%1$d h left today</string>
+    <string name="progress_today_empty">No tasks scheduled for today.</string>
+
+    <plurals name="progress_tasks_completed">
+        <item quantity="one">%1$d of %2$d task completed</item>
+        <item quantity="other">%1$d of %2$d tasks completed</item>
+    </plurals>
+    <string name="progress_percent">%1$d%%</string>
+
+    <string name="progress_month_title">Month summary</string>
+    <string name="progress_month_empty">No tasks scheduled this month.</string>
+    <plurals name="progress_days_with_tasks">
+        <item quantity="one">%1$d day with tasks</item>
+        <item quantity="other">%1$d days with tasks</item>
+    </plurals>
+    <string name="progress_best_day">Best day</string>
+    <string name="progress_least_productive_day">Least productive</string>
+    <string name="progress_day_detail">%1$s · %2$d%%</string>
+
+    <string name="progress_activity_title">Daily activity</string>
+    <string name="progress_activity_subtitle">Completed tasks per day</string>
+    <string name="progress_activity_empty">No tasks recorded this month.</string>
+    <string name="progress_activity_description">Daily activity for %1$s. Completed: %2$d. Total: %3$d. Days with tasks: %4$d.</string>
+
+    <string name="progress_trend_title">Completion trend</string>
+    <string name="progress_trend_subtitle">Completion percentage across recorded days</string>
+    <string name="progress_trend_empty">Record at least two days with tasks to see a trend.</string>
+    <string name="progress_trend_description">Completion trend for %1$s. Average: %2$d%%. Days with tasks: %3$d.</string>
+
+    <string name="progress_week_title">This week</string>
+    <string name="progress_week_range">%1$s – %2$s</string>
+    <string name="progress_week_empty">No tasks recorded this week.</string>
+
+    <string name="progress_hourly_title">By scheduled hour</string>
+    <string name="progress_hourly_subtitle">Completion pattern for this month</string>
+    <string name="progress_hourly_empty">No timed tasks this month.</string>
+    <string name="progress_hourly_anytime">Anytime</string>
+    <string name="progress_hourly_row_description">%1$s. Completed: %2$d. Total: %3$d.</string>
+
+    <string name="progress_habits_title">Habits</string>
+    <string name="progress_habits_subtitle">Based on days marked completed or missed</string>
+    <string name="progress_habits_empty">No habit entries recorded this month.</string>
+    <string name="progress_habits_summary">Completed: %1$d · Missed: %2$d</string>
+    <string name="progress_habits_rate">%1$d%% of recorded days</string>
 </resources>
