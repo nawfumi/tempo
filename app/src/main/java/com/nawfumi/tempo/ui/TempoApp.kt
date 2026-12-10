@@ -119,7 +119,19 @@ fun TempoApp(modifier: Modifier = Modifier) {
                 },
             )
             trackerScreen()
-            scheduleScreen()
+            scheduleScreen(
+                onAddTask = { date, hour ->
+                    navController.navigate(
+                        TaskEditorDestination.createRoute(
+                            date = date.toString(),
+                            hour = hour,
+                        ),
+                    )
+                },
+                onEditTask = { taskId ->
+                    navController.navigate(TaskEditorDestination.createRoute(taskId))
+                },
+            )
             progressScreen()
             settingsScreen()
         }

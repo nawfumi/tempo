@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 
 /**
  * Owns the task create/edit form.
@@ -47,10 +48,22 @@ class TaskEditorViewModel @Inject constructor(
         .get<String>(TaskEditorDestination.TASK_ID_ARG)
         ?.takeIf { it.isNotBlank() }
 
+    // Creation can be opened on a specific day and hour (for example from a
+    // schedule slot). Both arguments are ignored when editing an existing task.
+    private val initialDate: LocalDate? = savedStateHandle
+        .get<String>(TaskEditorDestination.DATE_ARG)
+        ?.takeIf { it.isNotBlank() }
+        ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+    private val initialHour: Int? = savedStateHandle
+        .get<Int>(TaskEditorDestination.HOUR_ARG)
+        ?.takeIf { it != TaskEditorDestination.NO_HOUR }
+
     private val _uiState = MutableStateFlow(
         TaskEditorUiState(
             taskId = taskId,
-            scheduledDate = timeProvider.today(),
+            scheduledDate = initialDate ?: timeProvider.today(),
+            hourSlot = if (taskId == null) initialHour else null,
             isLoading = taskId != null,
         ),
     )

@@ -3,6 +3,7 @@ package com.nawfumi.tempo.core.common.time
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -22,6 +23,16 @@ interface TimeProvider {
 
     /** The current calendar date in the user's time zone. */
     fun today(): LocalDate
+
+    /**
+     * The current local date and time in [zone].
+     *
+     * The zone defaults to `TimeZone.currentSystemDefault()` and is read on
+     * every call, so long-lived callers observe runtime time-zone changes
+     * instead of a zone captured at startup.
+     */
+    fun nowLocal(zone: TimeZone = TimeZone.currentSystemDefault()): LocalDateTime =
+        now().toLocalDateTime(zone)
 }
 
 /** Production implementation backed by the system clock and time zone. */

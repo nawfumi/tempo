@@ -17,6 +17,14 @@ fun NavGraphBuilder.taskEditorScreen(onNavigateBack: () -> Unit) {
                 type = NavType.StringType
                 defaultValue = ""
             },
+            navArgument(TaskEditorDestination.DATE_ARG) {
+                type = NavType.StringType
+                defaultValue = ""
+            },
+            navArgument(TaskEditorDestination.HOUR_ARG) {
+                type = NavType.IntType
+                defaultValue = TaskEditorDestination.NO_HOUR
+            },
         ),
     ) {
         TaskEditorScreen(

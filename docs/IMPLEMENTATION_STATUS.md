@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 4 completion.
+Last updated: Phase 5 completion.
 
 ## Milestones
 
@@ -17,7 +17,7 @@ Last updated: Phase 4 completion.
 | Home | Completed | Daily dashboard: today's tasks, progress card, unfinished tasks, undo snackbar (Phase 3) |
 | Task management | Completed | Full-screen create/edit editor with title, priority, date, hour slot and validation (Phase 3) |
 | Habit tracker | Completed | Monthly grid with habit management, month navigation and status cycle (Phase 4) |
-| Schedule | Pending | Phase 5 (shell only) |
+| Schedule | Completed | Daily timeline with hour slots, current-hour highlight, countdown, anytime tasks and move actions (Phase 5) |
 | Analytics | Pending | Phase 6 (shell only) |
 | Reminders | Pending | Phase 7 |
 | Google Drive sync | Pending | Phase 8 |
@@ -264,6 +264,67 @@ their build configuration and dependency boundaries in place.
 - Every status change is persisted immediately through `UpdateHabitStatusUseCase`.
 - Stable habit-id keys and the lazy row list keep large habit lists responsive.
 
+## Phase 5 — delivered
+
+### Schedule model (`:feature:schedule`)
+
+- `ScheduleUiState` carries the selected date, today, configured hour range,
+  hour groups, anytime tasks, the current hour, the minutes remaining in it,
+  loading/error state and a `taskById` lookup. `ScheduleHourGroup(hour, tasks)`
+  holds the tasks assigned to one slot.
+- Hour slots are the configured `scheduleHourRange` unioned with every hour that
+  still holds a task, then sorted, so narrowing the range in Settings never
+  hides already-scheduled work.
+- Tasks without an hour slot are kept in a dedicated, always-visible
+  `anytimeTasks` list.
+- `ScheduleUiEvent` covers previous/next day, return to today, completion
+  toggle, move-to-hour and retry; `ScheduleUiEffect` reports action failures.
+
+### Schedule ViewModel
+
+- `ObserveDailyTasksUseCase` remains the single source of truth; grouping by
+  hour happens in the ViewModel instead of adding a schedule-specific table.
+- A `viewingDate` state of `null` follows the real today; previous/next day pins
+  a concrete date and "Back to today" restores follow mode.
+- Day changes are detected by re-reading `TimeProvider.nowLocal()`; the ticker
+  re-reads `TimeZone.currentSystemDefault()` on every tick, so midnight and
+  time-zone changes are handled without restarting the app.
+- A lifecycle-aware 30-second ticker feeds `currentHour` and
+  `minutesRemainingInHour` (ceil of the seconds left, coerced to 1..60). Both
+  `uiState` and the ticker use `WhileSubscribed(5_000)`, so updates stop when the
+  screen is off-screen.
+- Preferences drive the hour range; a preferences failure falls back to the
+  defaults instead of breaking the screen.
+
+### Schedule UI
+
+- Date header with previous/next controls, relative labels (Today, Tomorrow,
+  Yesterday), the exact date and a "Back to today" action when browsing another
+  day.
+- The remaining-time countdown lives in the date header, so it stays visible
+  even when the current hour is outside the displayed range.
+- The timeline renders one slot per hour. Empty slots expose an inline add
+  action; populated slots list task cards plus "Add another task". The current
+  hour is highlighted with the `currentHour` semantic color and a "Now" badge.
+- Task cards support completion toggling, tap-to-edit and an overflow menu with
+  Edit and "Move to another hour". The move dialog lists the displayed hours
+  (plus Anytime), survives configuration changes and resolves the task against
+  the latest state.
+- Adding from a slot opens the task editor preselected to that date and hour;
+  adding from Anytime opens it with no hour. Editing an existing task ignores
+  the presets.
+
+### Editor and shell integration
+
+- `TaskEditorDestination` gained optional `date` (ISO string) and `hour`
+  arguments (sentinel `NO_HOUR = -1`); the task feature registers both and the
+  editor applies them only when creating.
+- `scheduleScreen` exposes `onAddTask(LocalDate, Int?)` and `onEditTask(String)`
+  callbacks; the app wires them to the shared editor route, keeping the feature
+  graph acyclic.
+- `TimeProvider` gained a `nowLocal(...)` helper so the schedule can observe the
+  current local time without adding a new clock abstraction.
+
 ## Verification
 
 | Check | Result |
@@ -279,6 +340,8 @@ their build configuration and dependency boundaries in place.
 | `:feature:home` / `:feature:task` lint | No issues found |
 | `.\gradlew.bat build` after Phase 4 | Passed (2m 47s, 1536 tasks: lint, existing unit tests, debug + release assemble) |
 | `:feature:tracker` lint | No issues found |
+| `.\gradlew.bat clean build` after Phase 5 | Passed (7m 23s, 1562 tasks: lint, existing unit tests, debug + release assemble) |
+| `:feature:schedule` / `:feature:task` lint | Passed (`lintDebug`, no errors) |
 
 The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 
@@ -286,10 +349,10 @@ The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 
 - Runtime verification on a device/emulator is left to the user.
 - Screenshot-based design verification is not automated yet.
-- Schedule, Progress and Settings remain placeholder screens (Phases 5–6).
-- Localization is deferred to Phase 9; Phase 3–4 copy lives in per-module
+- Progress and Settings remain placeholder screens (Phase 6).
+- Localization is deferred to Phase 9; Phase 3–5 copy lives in per-module
   resources in English only.
-- A day rollover while the app stays open is not yet handled; Home is scoped to
+- A day rollover is handled by the Schedule screen only; Home is still scoped to
   the day it was opened on until reminders land in Phase 7.
 - `SyncRepository` has no implementation until Phase 8.
 - Automated tests are out of scope by project decision; verification relies on
@@ -349,13 +412,30 @@ The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 | Multiple habits can be tracked independently | Met (per-habit rows; logs keyed by habit and day) |
 | UI remains responsive with a large number of habits | Met (`LazyColumn`, stable habit-id keys, shared scroll state) |
 
+## Phase 5 acceptance criteria
+
+| Criterion | Status |
+| --- | --- |
+| Selected date is shown and can change | Met (header controls; follow-today or pinned day) |
+| Daily tasks are grouped by hour | Met (`ScheduleHourGroup` from `ObserveDailyTasksUseCase`) |
+| Current hour is highlighted | Met (`currentHour` + `currentHour` semantic color and "Now" badge) |
+| Remaining time updates every 30 seconds | Met (lifecycle-aware ticker, countdown in the header) |
+| Updates stop when the screen is not visible | Met (`WhileSubscribed(5_000)` on state and ticker) |
+| Midnight and time-zone changes are handled | Met (ticker re-reads the local date and system zone) |
+| Empty slots and anytime tasks are usable | Met (inline add actions; always-visible Anytime section) |
+| Tasks can be edited and moved | Met (tap/menu edit; move dialog with hours and Anytime) |
+| Loading, error and content states work | Met (shared design-system states; retry re-subscribes) |
+| Existing task data is preserved | Met (reuses `TaskRepository`; no schema or record changes) |
+
 ## Next milestone
 
-**Phase 5 — Hourly schedule**
+**Phase 6 — Progress and analytics**
 
-1. Group tasks by hour from `TaskRepository`.
-2. Build `ScheduleViewModel` with selected date, hourly groups, current hour,
-   remaining time and loading/error state.
-3. Add a lifecycle-aware timer that updates every 30 seconds while visible,
-   stops when hidden and handles midnight/time-zone changes.
-4. Build the schedule UI and verify against the emulator (user).
+1. Define the analytics rules (totals, completion, daily/weekly/monthly
+   productivity, habit completion, best/worst days) and their treatment of
+   deleted or rescheduled tasks.
+2. Add the analytics use cases in `:core:domain`.
+3. Build the progress screen with charts, month navigation, accessible
+   descriptions and no-data states.
+4. Aggregate in the database/repository where appropriate and verify with the
+   emulator (user).

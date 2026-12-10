@@ -1,5 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="schedule_empty_title">Nothing scheduled</string>
-    <string name="schedule_empty_message">Tasks with an assigned hour will appear on your timeline.</string>
+    <string name="schedule_today">Today</string>
+    <string name="schedule_tomorrow">Tomorrow</string>
+    <string name="schedule_yesterday">Yesterday</string>
+    <string name="schedule_back_to_today">Back to today</string>
+    <string name="schedule_previous_day">Previous day</string>
+    <string name="schedule_next_day">Next day</string>
+    <string name="schedule_now">Now</string>
+    <plurals name="schedule_time_remaining">
+        <item quantity="one">%1$d minute left in this hour</item>
+        <item quantity="other">%1$d minutes left in this hour</item>
+    </plurals>
+    <string name="schedule_anytime_title">Anytime</string>
+    <string name="schedule_anytime_subtitle">No specific hour</string>
+    <string name="schedule_add_task">Add task</string>
+    <string name="schedule_add_another_task">Add another task</string>
+    <string name="schedule_task_actions">Actions for %1$s</string>
+    <string name="schedule_task_edit">Edit</string>
+    <string name="schedule_task_move">Move to another hour</string>
+    <string name="schedule_move_dialog_title">Move task</string>
+    <string name="schedule_move_dialog_anytime">Anytime</string>
+    <string name="schedule_move_dialog_confirm">Move</string>
+    <string name="schedule_move_dialog_cancel">Cancel</string>
+    <string name="schedule_priority_high">High</string>
+    <string name="schedule_priority_medium">Medium</string>
+    <string name="schedule_priority_low">Low</string>
+    <string name="schedule_toggle_completion">Mark %1$s as complete</string>
+    <string name="schedule_loading">Loading your schedule…</string>
+    <string name="schedule_error_title">Couldn\'t load the schedule</string>
+    <string name="schedule_error_validation">Please check the task details and try again.</string>
+    <string name="schedule_error_not_found">That task no longer exists.</string>
+    <string name="schedule_error_storage">Something went wrong while loading your schedule. Please try again.</string>
+    <string name="schedule_retry">Try again</string>
 </resources>
