@@ -18,6 +18,10 @@
     <string name="schedule_task_actions">Actions for %1$s</string>
     <string name="schedule_task_edit">Edit</string>
     <string name="schedule_task_move">Move to another hour</string>
+    <string name="schedule_task_delete">Delete</string>
+    <string name="schedule_task_deleted">Task deleted</string>
+    <string name="schedule_task_restored">Task restored</string>
+    <string name="schedule_undo">Undo</string>
     <string name="schedule_move_dialog_title">Move task</string>
     <string name="schedule_move_dialog_anytime">Anytime</string>
     <string name="schedule_move_dialog_confirm">Move</string>
@@ -25,7 +29,7 @@
     <string name="schedule_priority_high">High</string>
     <string name="schedule_priority_medium">Medium</string>
     <string name="schedule_priority_low">Low</string>
-    <string name="schedule_toggle_completion">Mark %1$s as complete</string>
+    <string name="schedule_toggle_completion">Toggle completion for %1$s</string>
     <string name="schedule_loading">Loading your schedule…</string>
     <string name="schedule_error_title">Couldn\'t load the schedule</string>
     <string name="schedule_error_validation">Please check the task details and try again.</string>

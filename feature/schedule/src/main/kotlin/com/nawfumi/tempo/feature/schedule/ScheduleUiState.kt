@@ -38,6 +38,21 @@ data class ScheduleUiState(
             ?: hourGroups.firstNotNullOfOrNull { group ->
                 group.tasks.firstOrNull { it.id == taskId }
             }
+
+    /**
+     * Hours offered when moving [task].
+     *
+     * Only the configured range is valid on save; the task's own slot is added
+     * when it already sits outside a narrowed range so it stays visible.
+     */
+    fun moveTargetHours(task: Task): List<Int> {
+        val current = task.hourSlot
+        return if (current != null && current !in hourRange) {
+            (hourRange.toList() + current).sorted()
+        } else {
+            hourRange.toList()
+        }
+    }
 }
 
 /** Tasks assigned to one hour of the day. */

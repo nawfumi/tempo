@@ -7,8 +7,10 @@ import com.nawfumi.tempo.core.common.result.TempoResult
 import com.nawfumi.tempo.core.common.time.TimeProvider
 import com.nawfumi.tempo.core.domain.usecase.preferences.ObserveUserPreferencesUseCase
 import com.nawfumi.tempo.core.domain.usecase.task.CompleteTaskUseCase
+import com.nawfumi.tempo.core.domain.usecase.task.DeleteTaskUseCase
 import com.nawfumi.tempo.core.domain.usecase.task.MoveTaskUseCase
 import com.nawfumi.tempo.core.domain.usecase.task.ObserveDailyTasksUseCase
+import com.nawfumi.tempo.core.domain.usecase.task.RestoreTaskUseCase
 import com.nawfumi.tempo.core.model.preferences.UserPreferences
 import com.nawfumi.tempo.core.model.task.Task
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -51,6 +53,8 @@ class ScheduleViewModel @Inject constructor(
     observeUserPreferences: ObserveUserPreferencesUseCase,
     private val completeTask: CompleteTaskUseCase,
     private val moveTask: MoveTaskUseCase,
+    private val deleteTask: DeleteTaskUseCase,
+    private val restoreTask: RestoreTaskUseCase,
     private val timeProvider: TimeProvider,
 ) : ViewModel() {
 
@@ -58,6 +62,10 @@ class ScheduleViewModel @Inject constructor(
     // to the day the user navigated to.
     private val viewingDate = MutableStateFlow<LocalDate?>(null)
     private val refreshTrigger = MutableStateFlow(0)
+
+    // Read through nowLocal() so the initial snapshot honours the runtime
+    // system zone instead of the zone captured when the app started.
+    private val initialDate = timeProvider.nowLocal().date
 
     private val preferencesFlow: Flow<UserPreferences> = observeUserPreferences()
         .catch { /* Keep the defaults if preferences are unavailable. */ emit(UserPreferences()) }
@@ -69,7 +77,11 @@ class ScheduleViewModel @Inject constructor(
         }
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+        // No extra stop timeout here: `uiState` already owns the 5s timeout,
+        // and a second stacked timeout would keep the ticker alive for 10s.
+        // On re-subscription the upstream restarts and emits the current time
+        // immediately, so there is no stale replay window.
+        started = SharingStarted.WhileSubscribed(0),
         initialValue = timeProvider.nowLocal(),
     )
 
@@ -103,8 +115,8 @@ class ScheduleViewModel @Inject constructor(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
             initialValue = ScheduleUiState(
-                selectedDate = timeProvider.today(),
-                today = timeProvider.today(),
+                selectedDate = initialDate,
+                today = initialDate,
             ),
         )
 
@@ -118,6 +130,8 @@ class ScheduleViewModel @Inject constructor(
             ScheduleUiEvent.SelectToday -> viewingDate.value = null
             is ScheduleUiEvent.ToggleCompletion -> toggleCompletion(event.task)
             is ScheduleUiEvent.MoveToHour -> moveToHour(event.taskId, event.hour)
+            is ScheduleUiEvent.Delete -> delete(event.task)
+            is ScheduleUiEvent.Restore -> restore(event.task)
             ScheduleUiEvent.Retry -> refreshTrigger.update { it + 1 }
         }
     }
@@ -150,6 +164,24 @@ class ScheduleViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = moveTask(task.id, task.scheduledDate, hour)) {
                 is TempoResult.Success -> Unit
+                is TempoResult.Failure -> _effects.send(ScheduleUiEffect.ShowError(result.error))
+            }
+        }
+    }
+
+    private fun delete(task: Task) {
+        viewModelScope.launch {
+            when (val result = deleteTask(task.id)) {
+                is TempoResult.Success -> _effects.send(ScheduleUiEffect.TaskDeleted(result.value))
+                is TempoResult.Failure -> _effects.send(ScheduleUiEffect.ShowError(result.error))
+            }
+        }
+    }
+
+    private fun restore(task: Task) {
+        viewModelScope.launch {
+            when (val result = restoreTask(task)) {
+                is TempoResult.Success -> _effects.send(ScheduleUiEffect.TaskRestored)
                 is TempoResult.Failure -> _effects.send(ScheduleUiEffect.ShowError(result.error))
             }
         }

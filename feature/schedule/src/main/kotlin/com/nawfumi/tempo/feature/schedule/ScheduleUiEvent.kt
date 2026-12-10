@@ -23,6 +23,12 @@ sealed interface ScheduleUiEvent {
      */
     data class MoveToHour(val taskId: String, val hour: Int?) : ScheduleUiEvent
 
+    /** Soft-deletes [task] and offers an undo action. */
+    data class Delete(val task: Task) : ScheduleUiEvent
+
+    /** Restores a task that was just deleted. */
+    data class Restore(val task: Task) : ScheduleUiEvent
+
     /** Re-subscribes to the task flow after a loading failure. */
     data object Retry : ScheduleUiEvent
 }

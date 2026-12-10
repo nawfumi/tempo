@@ -307,9 +307,11 @@ their build configuration and dependency boundaries in place.
   action; populated slots list task cards plus "Add another task". The current
   hour is highlighted with the `currentHour` semantic color and a "Now" badge.
 - Task cards support completion toggling, tap-to-edit and an overflow menu with
-  Edit and "Move to another hour". The move dialog lists the displayed hours
-  (plus Anytime), survives configuration changes and resolves the task against
-  the latest state.
+  Edit, "Move to another hour" and Delete (with undo). The move dialog offers
+  only the configured hour range (plus the task's own slot when it is already
+  outside a narrowed range), so it cannot propose an invalid slot, and it
+  survives configuration changes by resolving the task against the latest
+  state.
 - Adding from a slot opens the task editor preselected to that date and hour;
   adding from Anytime opens it with no hour. Editing an existing task ignores
   the presets.
@@ -342,6 +344,7 @@ their build configuration and dependency boundaries in place.
 | `:feature:tracker` lint | No issues found |
 | `.\gradlew.bat clean build` after Phase 5 | Passed (7m 23s, 1562 tasks: lint, existing unit tests, debug + release assemble) |
 | `:feature:schedule` / `:feature:task` lint | Passed (`lintDebug`, no errors) |
+| `.\gradlew.bat build` after Phase 5 review fixes | Passed (1m 38s, 1544 tasks: lint, debug + release assemble) |
 
 The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 
@@ -423,7 +426,7 @@ The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 | Updates stop when the screen is not visible | Met (`WhileSubscribed(5_000)` on state and ticker) |
 | Midnight and time-zone changes are handled | Met (ticker re-reads the local date and system zone) |
 | Empty slots and anytime tasks are usable | Met (inline add actions; always-visible Anytime section) |
-| Tasks can be edited and moved | Met (tap/menu edit; move dialog with hours and Anytime) |
+| Tasks can be edited, moved and deleted | Met (tap/menu edit; valid-hour move dialog; delete with undo) |
 | Loading, error and content states work | Met (shared design-system states; retry re-subscribes) |
 | Existing task data is preserved | Met (reuses `TaskRepository`; no schema or record changes) |
 

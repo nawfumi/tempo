@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -34,8 +35,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -74,6 +77,7 @@ import com.nawfumi.tempo.core.model.task.TaskPriority
 import com.nawfumi.tempo.core.ui.format.formatHourSlot
 import com.nawfumi.tempo.core.ui.format.formatMediumDate
 import com.nawfumi.tempo.core.ui.preview.ThemePreviews
+import kotlinx.coroutines.launch
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 
@@ -97,12 +101,37 @@ fun ScheduleScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
 
+    val deletedMessage = stringResource(R.string.schedule_task_deleted)
+    val restoredMessage = stringResource(R.string.schedule_task_restored)
+    val undoLabel = stringResource(R.string.schedule_undo)
+
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
-            when (effect) {
-                is ScheduleUiEffect.ShowError -> snackbarHostState.showSnackbar(
-                    message = resources.getString(effect.error.messageRes()),
-                )
+            // Show each snackbar in a child coroutine so a long "Undo"
+            // snackbar does not stall later effects (errors, restores).
+            launch {
+                when (effect) {
+                    is ScheduleUiEffect.ShowError -> {
+                        snackbarHostState.showSnackbar(
+                            message = resources.getString(effect.error.messageRes()),
+                        )
+                    }
+
+                    is ScheduleUiEffect.TaskDeleted -> {
+                        val result = snackbarHostState.showSnackbar(
+                            message = deletedMessage,
+                            actionLabel = undoLabel,
+                            duration = SnackbarDuration.Long,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            viewModel.onEvent(ScheduleUiEvent.Restore(effect.task))
+                        }
+                    }
+
+                    ScheduleUiEffect.TaskRestored -> {
+                        snackbarHostState.showSnackbar(restoredMessage)
+                    }
+                }
             }
         }
     }
@@ -173,7 +202,7 @@ private fun ScheduleContent(
     if (movingTask != null) {
         MoveHourDialog(
             task = movingTask,
-            hours = uiState.hourGroups.map { it.hour },
+            hours = uiState.moveTargetHours(movingTask),
             onMove = { hour ->
                 onEvent(ScheduleUiEvent.MoveToHour(movingTask.id, hour))
                 moveTaskId = ""
@@ -240,6 +269,7 @@ private fun ScheduleList(
                     onToggleCompletion = { onEvent(ScheduleUiEvent.ToggleCompletion(task)) },
                     onEdit = { onEditTask(task.id) },
                     onMove = { onRequestMove(task) },
+                    onDelete = { onEvent(ScheduleUiEvent.Delete(task)) },
                 )
             }
             item(key = "anytime-add") {
@@ -257,6 +287,7 @@ private fun ScheduleList(
                 },
                 onEdit = onEditTask,
                 onRequestMove = onRequestMove,
+                onDelete = { task -> onEvent(ScheduleUiEvent.Delete(task)) },
             )
         }
     }
@@ -320,7 +351,7 @@ private fun DateHeader(
                     minutesRemaining,
                 ),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.tempoColors.currentHour,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = TempoSpacing.xxs),
             )
         }
@@ -343,6 +374,7 @@ private fun HourSlot(
     onToggleCompletion: (Task) -> Unit,
     onEdit: (String) -> Unit,
     onRequestMove: (Task) -> Unit,
+    onDelete: (Task) -> Unit,
 ) {
     val highlightColor = MaterialTheme.tempoColors.currentHour
 
@@ -358,7 +390,7 @@ private fun HourSlot(
     ) {
         Column(
             modifier = Modifier
-                .width(64.dp)
+                .widthIn(min = 64.dp)
                 .padding(top = TempoSpacing.xs),
         ) {
             Text(
@@ -405,6 +437,7 @@ private fun HourSlot(
                         onToggleCompletion = { onToggleCompletion(task) },
                         onEdit = { onEdit(task.id) },
                         onMove = { onRequestMove(task) },
+                        onDelete = { onDelete(task) },
                     )
                 }
                 AddAnotherTaskButton(onClick = onAddTask)
@@ -457,6 +490,7 @@ private fun ScheduleTaskCard(
     onToggleCompletion: () -> Unit,
     onEdit: () -> Unit,
     onMove: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val toggleDescription = stringResource(R.string.schedule_toggle_completion, task.title)
@@ -525,6 +559,13 @@ private fun ScheduleTaskCard(
                         onClick = {
                             menuExpanded = false
                             onMove()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.schedule_task_delete)) },
+                        onClick = {
+                            menuExpanded = false
+                            onDelete()
                         },
                     )
                 }
