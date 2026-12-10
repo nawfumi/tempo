@@ -346,8 +346,11 @@ their build configuration and dependency boundaries in place.
   days so in-progress months stay meaningful.
 - `MonthlyProgress` gained `daysWithTasks`, `bestDay` and `worstDay`, with
   deterministic tie-breaking.
-- `GetHourlyProgressUseCase` and `GetHabitCompletionUseCase` join the existing
-  daily, monthly and weekly use cases. All are month-, week- or day-scoped.
+- `MonthlyAnalytics` pairs monthly completion with the hourly breakdown so both
+  are derived from one month query.
+- `GetMonthlyAnalyticsUseCase` owns that shared aggregation; the existing
+  `GetMonthlyProgressUseCase` and `GetHourlyProgressUseCase` project from it.
+  `GetHabitCompletionUseCase` joins the daily, weekly and monthly analytics.
 
 ### Progress model (`:feature:progress`)
 
@@ -373,10 +376,11 @@ their build configuration and dependency boundaries in place.
 - `DailyActivityCard` renders a bar chart of completed tasks per day with the
   day's total as a lighter track, plus day labels.
 - `CompletionTrendCard` renders a line chart of completion percentage across days
-  with tasks, shows the average as a trailing percentage, and requires at least
-  two recorded days.
+  with tasks, with 0/50/100% Y-axis labels, day labels, an explicitly labelled
+  average ("Avg …"), and a requirement of at least two recorded days.
 - `WeeklySummaryCard` aggregates the current week and shows a Monday-first
-  seven-day completed/total breakdown with today highlighted.
+  seven-day completed/total breakdown with today highlighted, per-day TalkBack
+  descriptions, and ratios that auto-size instead of wrapping on large fonts.
 - `HourlyPatternsCard` lists completion by scheduled hour (Anytime last).
 - `HabitCompletionCard` shows completed/missed entries and the recorded-day
   percentage.
@@ -484,7 +488,7 @@ The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 | Daily tasks are grouped by hour | Met (`ScheduleHourGroup` from `ObserveDailyTasksUseCase`) |
 | Current hour is highlighted | Met (`currentHour` + `currentHour` semantic color and "Now" badge) |
 | Remaining time updates every 30 seconds | Met (lifecycle-aware ticker, countdown in the header) |
-| Updates stop when the screen is not visible | Met (`WhileSubscribed(5_000)` on state and ticker) |
+| Updates stop when the screen is not visible | Met (state stops after `WhileSubscribed(5_000)`; the ticker stops immediately with `WhileSubscribed(0)`) |
 | Midnight and time-zone changes are handled | Met (ticker re-reads the local date and system zone) |
 | Empty slots and anytime tasks are usable | Met (inline add actions; always-visible Anytime section) |
 | Tasks can be edited, moved and deleted | Met (tap/menu edit; valid-hour move dialog; delete with undo) |

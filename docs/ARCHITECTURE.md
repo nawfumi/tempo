@@ -80,8 +80,8 @@ Business code injects these abstractions instead of touching `Dispatchers`,
 
 Platform-independent domain entities and enums: `Task`, `TaskPriority`, `Habit`,
 `HabitLog`, `HabitStatus`, `SyncStatus`, `SyncResult`, `DailyProgress`,
-`MonthlyProgress`, `WeeklySummary`, `HourlyProgress`, `HabitCompletion`,
-`ThemeMode`, `UserPreferences`.
+`MonthlyProgress`, `MonthlyAnalytics`, `WeeklySummary`, `HourlyProgress`,
+`HabitCompletion`, `ThemeMode`, `UserPreferences`.
 
 ### `:core:domain`
 

@@ -37,17 +37,19 @@
     <string name="progress_activity_description">Daily activity for %1$s. Completed: %2$d. Total: %3$d. Days with tasks: %4$d.</string>
 
     <string name="progress_trend_title">Completion trend</string>
-    <string name="progress_trend_subtitle">Completion percentage across recorded days</string>
+    <string name="progress_trend_subtitle">Average completion across recorded days</string>
+    <string name="progress_trend_average">Avg %1$d%%</string>
     <string name="progress_trend_empty">Record at least two days with tasks to see a trend.</string>
     <string name="progress_trend_description">Completion trend for %1$s. Average: %2$d%%. Days with tasks: %3$d.</string>
 
     <string name="progress_week_title">This week</string>
     <string name="progress_week_range">%1$s – %2$s</string>
     <string name="progress_week_empty">No tasks recorded this week.</string>
+    <string name="progress_week_day_description">%1$s. Completed: %2$d. Total: %3$d.</string>
 
     <string name="progress_hourly_title">By scheduled hour</string>
     <string name="progress_hourly_subtitle">Completion pattern for this month</string>
-    <string name="progress_hourly_empty">No timed tasks this month.</string>
+    <string name="progress_hourly_empty">No tasks to break down by hour this month.</string>
     <string name="progress_hourly_anytime">Anytime</string>
     <string name="progress_hourly_row_description">%1$s. Completed: %2$d. Total: %3$d.</string>
 

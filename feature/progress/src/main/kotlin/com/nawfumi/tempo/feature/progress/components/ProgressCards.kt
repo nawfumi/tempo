@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.nawfumi.tempo.core.designsystem.component.TempoCard
 import com.nawfumi.tempo.core.designsystem.component.TempoSectionHeader
 import com.nawfumi.tempo.core.designsystem.theme.TempoSpacing
@@ -39,6 +41,9 @@ import kotlinx.datetime.LocalDate
 
 // ISO weekday order: Monday first, matching kotlinx-datetime's DayOfWeek.
 private val weekdayLetters = listOf("M", "T", "W", "T", "F", "S", "S")
+private val weekdayNames = listOf(
+    "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+)
 
 /** Today's completion plus the hours left before midnight. */
 @Composable
@@ -233,13 +238,24 @@ fun WeeklySummaryCard(
         ) {
             weekly.days.forEach { day ->
                 val isToday = day.date == today
+                val weekdayIndex = day.date.dayOfWeek.ordinal
+                val description = stringResource(
+                    R.string.progress_week_day_description,
+                    weekdayNames[weekdayIndex],
+                    day.completedTasks,
+                    day.totalTasks,
+                )
                 Column(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clearAndSetSemantics { contentDescription = description },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = weekdayLetters[day.date.dayOfWeek.ordinal],
+                        text = weekdayLetters[weekdayIndex],
                         style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        softWrap = false,
                         color = if (isToday) {
                             MaterialTheme.colorScheme.primary
                         } else {
@@ -250,6 +266,12 @@ fun WeeklySummaryCard(
                     Text(
                         text = "${day.completedTasks}/${day.totalTasks}",
                         style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 9.sp,
+                            maxFontSize = 12.sp,
+                        ),
                     )
                 }
             }

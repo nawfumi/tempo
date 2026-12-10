@@ -35,6 +35,8 @@ import com.nawfumi.tempo.feature.progress.ProgressMonth
 import com.nawfumi.tempo.feature.progress.R
 import com.nawfumi.tempo.feature.progress.completionPercent
 
+private val ChartHeight = 140.dp
+
 /** Daily activity chart with the surrounding card, empty state and semantics. */
 @Composable
 fun DailyActivityCard(
@@ -93,7 +95,7 @@ private fun DailyBarChart(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(140.dp),
+            .height(ChartHeight),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -181,7 +183,7 @@ fun CompletionTrendCard(
                 {
                     Text(
                         text = stringResource(
-                            R.string.progress_percent,
+                            R.string.progress_trend_average,
                             completionPercent(averageRate),
                         ),
                         style = MaterialTheme.typography.titleMedium,
@@ -199,12 +201,46 @@ fun CompletionTrendCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            CompletionTrendChart(
-                days = days,
-                recordedDays = recordedDays,
+            Column(
                 modifier = Modifier.clearAndSetSemantics {
                     contentDescription = description
                 },
+            ) {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    PercentageAxisLabels(
+                        modifier = Modifier.padding(end = TempoSpacing.sm),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        CompletionTrendChart(
+                            days = days,
+                            recordedDays = recordedDays,
+                        )
+                        AxisLabels(days = days)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Y-axis labels for the trend chart.
+ *
+ * The chart draws grid lines at 0%, 50% and 100% inset by 8dp, which matches
+ * the vertical centers of these three labels in a [ChartHeight] column.
+ */
+@Composable
+private fun PercentageAxisLabels(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.height(ChartHeight),
+        verticalArrangement = Arrangement.SpaceBetween,
+        horizontalAlignment = Alignment.End,
+    ) {
+        listOf(100, 50, 0).forEach { percent ->
+            Text(
+                text = stringResource(R.string.progress_percent, percent),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -222,7 +258,7 @@ private fun CompletionTrendChart(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(140.dp),
+            .height(ChartHeight),
     ) {
         val horizontalInset = 4.dp.toPx()
         val verticalInset = 8.dp.toPx()

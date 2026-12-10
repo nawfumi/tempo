@@ -9,13 +9,14 @@ away from the underlying data.
 | Insight | Source |
 | --- | --- |
 | Daily / monthly / weekly task completion | `TaskRepository.observeTasksBetween` |
-| Hourly completion patterns | `TaskRepository.observeTasksBetween` |
+| Hourly completion patterns | `TaskRepository.observeTasksBetween` (shared with monthly completion) |
 | Habit completion | `HabitLogRepository.observeLogsBetween` |
 | Remaining hours in the day | `TimeProvider.nowLocal()` |
 
 All queries are month-, week- or day-scoped, so the screen never loads the whole
-history at once. The ViewModel subscribes with `WhileSubscribed`, so the queries
-stop when the screen is off-screen.
+history at once. Monthly completion and hourly patterns share one query through
+`GetMonthlyAnalyticsUseCase`. The ViewModel subscribes with `WhileSubscribed`, so
+the queries stop when the screen is off-screen.
 
 ## Task metrics
 
@@ -81,9 +82,10 @@ stop when the screen is off-screen.
 
 - Completion rates, best/worst days and percentages are computed from the
   observed records in `:core:model` (`DailyProgress`, `MonthlyProgress`,
-  `WeeklySummary`, `HourlyProgress`, `HabitCompletion`) and in the domain use
-  cases (`GetDailyProgressUseCase`, `GetMonthlyProgressUseCase`,
-  `GetWeeklySummaryUseCase`, `GetHourlyProgressUseCase`,
+  `MonthlyAnalytics`, `WeeklySummary`, `HourlyProgress`, `HabitCompletion`) and
+  in the domain use cases (`GetDailyProgressUseCase`,
+  `GetMonthlyAnalyticsUseCase` and its `GetMonthlyProgressUseCase` /
+  `GetHourlyProgressUseCase` projections, `GetWeeklySummaryUseCase`,
   `GetHabitCompletionUseCase`).
 - The feature layer only formats those values; it does not re-aggregate raw
   records or keep redundant state.

@@ -6,13 +6,11 @@ import com.nawfumi.tempo.core.common.result.TempoError
 import com.nawfumi.tempo.core.common.time.TimeProvider
 import com.nawfumi.tempo.core.domain.usecase.analytics.GetDailyProgressUseCase
 import com.nawfumi.tempo.core.domain.usecase.analytics.GetHabitCompletionUseCase
-import com.nawfumi.tempo.core.domain.usecase.analytics.GetHourlyProgressUseCase
-import com.nawfumi.tempo.core.domain.usecase.analytics.GetMonthlyProgressUseCase
+import com.nawfumi.tempo.core.domain.usecase.analytics.GetMonthlyAnalyticsUseCase
 import com.nawfumi.tempo.core.domain.usecase.analytics.GetWeeklySummaryUseCase
 import com.nawfumi.tempo.core.model.progress.DailyProgress
 import com.nawfumi.tempo.core.model.progress.HabitCompletion
-import com.nawfumi.tempo.core.model.progress.HourlyProgress
-import com.nawfumi.tempo.core.model.progress.MonthlyProgress
+import com.nawfumi.tempo.core.model.progress.MonthlyAnalytics
 import com.nawfumi.tempo.core.model.progress.WeeklySummary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -50,10 +48,9 @@ import kotlinx.datetime.minus
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ProgressViewModel @Inject constructor(
-    getMonthlyProgress: GetMonthlyProgressUseCase,
+    getMonthlyAnalytics: GetMonthlyAnalyticsUseCase,
     getDailyProgress: GetDailyProgressUseCase,
     getWeeklySummary: GetWeeklySummaryUseCase,
-    getHourlyProgress: GetHourlyProgressUseCase,
     getHabitCompletion: GetHabitCompletionUseCase,
     timeProvider: TimeProvider,
 ) : ViewModel() {
@@ -91,10 +88,9 @@ class ProgressViewModel @Inject constructor(
     }
         .flatMapLatest { month ->
             val monthFlow = combine(
-                getMonthlyProgress(month.year, month.month),
-                getHourlyProgress(month.year, month.month),
+                getMonthlyAnalytics(month.year, month.month),
                 getHabitCompletion(month.year, month.month),
-            ) { monthly, hourly, habits -> MonthSnapshot(monthly, hourly, habits) }
+            ) { analytics, habits -> MonthSnapshot(analytics, habits) }
 
             combine(
                 monthFlow,
@@ -106,8 +102,8 @@ class ProgressViewModel @Inject constructor(
                     today = todayData.date,
                     todayProgress = todayData.daily,
                     weeklySummary = todayData.weekly,
-                    monthlyProgress = monthData.monthly,
-                    hourlyProgress = monthData.hourly,
+                    monthlyProgress = monthData.analytics.progress,
+                    hourlyProgress = monthData.analytics.hourly,
                     habitCompletion = monthData.habits,
                     remainingHoursInDay = remainingHours(now),
                     isLoading = false,
@@ -150,8 +146,7 @@ class ProgressViewModel @Inject constructor(
     )
 
     private data class MonthSnapshot(
-        val monthly: MonthlyProgress,
-        val hourly: List<HourlyProgress>,
+        val analytics: MonthlyAnalytics,
         val habits: HabitCompletion,
     )
 
