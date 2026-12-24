@@ -15,6 +15,10 @@ import kotlinx.datetime.LocalDate
         Index(value = ["scheduled_date", "deleted_at"]),
         Index(value = ["is_completed", "scheduled_date"]),
         Index(value = ["updated_at"]),
+        // Multiple NULL recurrence ids are allowed by SQLite, so ordinary
+        // tasks are unaffected while each occurrence of a definition stays
+        // unique for its date.
+        Index(value = ["recurrence_id", "recurrence_date"], unique = true),
     ],
 )
 data class TaskEntity(
@@ -29,6 +33,14 @@ data class TaskEntity(
     val scheduledDate: LocalDate,
     @ColumnInfo(name = "hour_slot")
     val hourSlot: Int?,
+    @ColumnInfo(name = "reminder_offset_minutes")
+    val reminderOffsetMinutes: Int?,
+    @ColumnInfo(name = "recurrence_id")
+    val recurrenceId: String?,
+    @ColumnInfo(name = "recurrence_date")
+    val recurrenceDate: LocalDate?,
+    @ColumnInfo(name = "original_date")
+    val originalDate: LocalDate?,
     @ColumnInfo(name = "is_completed")
     val isCompleted: Boolean,
     @ColumnInfo(name = "completed_at")

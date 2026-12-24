@@ -16,4 +16,7 @@ sealed interface HomeUiEffect {
 
     /** Confirms that an unfinished task was moved to today. */
     data object TaskMovedToToday : HomeUiEffect
+
+    /** Confirms that [count] unfinished tasks were moved to today. */
+    data class TasksRolledOver(val count: Int) : HomeUiEffect
 }

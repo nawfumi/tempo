@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="task_editor_title_new">নতুন কাজ</string>
+    <string name="task_editor_title_edit">কাজ সম্পাদনা</string>
+    <string name="task_editor_back">ফিরে যান</string>
+    <string name="task_editor_title_label">কাজের শিরোনাম</string>
+    <string name="task_editor_title_placeholder">কী করতে হবে?</string>
+    <string name="task_editor_priority_label">অগ্রাধিকার</string>
+    <string name="task_editor_priority_low">নিম্ন</string>
+    <string name="task_editor_priority_medium">মধ্যম</string>
+    <string name="task_editor_priority_high">উচ্চ</string>
+    <string name="task_editor_date_label">তারিখ</string>
+    <string name="task_editor_change_date">পরিবর্তন</string>
+    <string name="task_editor_hour_label">ঘণ্টা</string>
+    <string name="task_editor_any_time">যেকোনো সময়</string>
+    <string name="task_editor_save">কাজ সংরক্ষণ করুন</string>
+    <string name="task_editor_saving">সংরক্ষণ হচ্ছে…</string>
+    <string name="task_editor_cancel">বাতিল</string>
+    <string name="task_editor_ok">ঠিক আছে</string>
+    <string name="task_editor_error_title_required">একটি কাজের শিরোনাম লিখুন।</string>
+    <string name="task_editor_error_hour_range">%1$d:00 থেকে %2$d:00-এর মধ্যে একটি ঘণ্টা বেছে নিন।</string>
+    <string name="task_editor_error_title">কাজটি খোলা যায়নি</string>
+    <string name="task_editor_error_validation">কাজের তথ্য যাচাই করে আবার চেষ্টা করুন।</string>
+    <string name="task_editor_error_not_found">ওই কাজটি আর নেই।</string>
+    <string name="task_editor_error_storage">সংরক্ষণের সময় কিছু ভুল হয়েছে। আবার চেষ্টা করুন।</string>
+    <string name="task_editor_retry">আবার চেষ্টা করুন</string>
+    <string name="task_editor_loading">কাজ লোড হচ্ছে…</string>
+    <string name="task_editor_reminder_label">রিমাইন্ডার</string>
+    <string name="task_editor_reminder_description">কাজ শুরু হওয়ার আগে আমাকে জানান।</string>
+    <string name="task_editor_reminder_needs_hour">রিমাইন্ডার চালু করতে একটি ঘণ্টা বেছে নিন।</string>
+    <string name="task_editor_reminder_when">আমাকে মনে করিয়ে দিন</string>
+    <string name="task_editor_reminder_at_time">নির্ধারিত সময়ে</string>
+    <string name="task_editor_error_reminder">একটি সঠিক রিমাইন্ডারের সময় বেছে নিন, অথবা রিমাইন্ডার বন্ধ করুন।</string>
+    <string name="task_editor_repeat_label">পুনরাবৃত্তি</string>
+    <string name="task_editor_repeat_none">কখনো নয়</string>
+    <string name="task_editor_repeat_daily">প্রতিদিন</string>
+    <string name="task_editor_repeat_weekly">সাপ্তাহিক</string>
+    <string name="task_editor_repeat_selected_days">নির্বাচিত দিনগুলো</string>
+    <string name="task_editor_repeat_days_label">যেসব দিনে পুনরাবৃত্তি</string>
+    <string name="task_editor_recurring_title">পুনরাবৃত্ত কাজ</string>
+    <string name="task_editor_recurring_message">এই কাজটি একটি পুনরাবৃত্ত সিরিজের অংশ। আগের ও বর্তমানবার অপরিবর্তিত থাকবে।</string>
+    <string name="task_editor_recurring_stop">পুনরাবৃত্তি বন্ধ করুন</string>
+    <string name="task_editor_recurrence_stopped">পুনরাবৃত্তি বন্ধ হয়েছে</string>
+
+    <plurals name="task_editor_reminder_minutes_before">
+        <item quantity="one">%1$d মিনিট আগে</item>
+        <item quantity="other">%1$d মিনিট আগে</item>
+    </plurals>
+
+    <string-array name="task_editor_weekday_letters">
+        <item>সো</item>
+        <item>ম</item>
+        <item>বু</item>
+        <item>বৃ</item>
+        <item>শু</item>
+        <item>শ</item>
+        <item>র</item>
+    </string-array>
+</resources>

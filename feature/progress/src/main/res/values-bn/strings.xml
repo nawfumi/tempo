@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="progress_empty_title">এখনো কোনো বিশ্লেষণ নেই</string>
+    <string name="progress_empty_message">উৎপাদনশীলতার প্রবণতা দেখতে কয়েকটি কাজ সম্পন্ন করুন।</string>
+    <string name="progress_loading">আপনার বিশ্লেষণ লোড হচ্ছে…</string>
+    <string name="progress_error_title">আপনার বিশ্লেষণ লোড করা যায়নি</string>
+    <string name="progress_error_validation">কাজের তথ্য যাচাই করে আবার চেষ্টা করুন।</string>
+    <string name="progress_error_not_found">ওই তথ্যের কিছু অংশ আর নেই।</string>
+    <string name="progress_error_storage">লোড করার সময় কিছু ভুল হয়েছে। আবার চেষ্টা করুন।</string>
+    <string name="progress_retry">আবার চেষ্টা করুন</string>
+    <string name="progress_previous_month">আগের মাস</string>
+    <string name="progress_next_month">পরের মাস</string>
+
+    <string name="progress_today_title">আজ</string>
+    <string name="progress_remaining_hours">আজ %1$d ঘণ্টা বাকি</string>
+    <string name="progress_today_empty">আজ কোনো কাজ নির্ধারিত নেই।</string>
+
+    <plurals name="progress_tasks_completed">
+        <item quantity="one">%2$dটির মধ্যে %1$dটি কাজ সম্পন্ন</item>
+        <item quantity="other">%2$dটির মধ্যে %1$dটি কাজ সম্পন্ন</item>
+    </plurals>
+    <string name="progress_percent">%1$d%%</string>
+
+    <string name="progress_month_title">মাসের সারাংশ</string>
+    <string name="progress_month_empty">এই মাসে কোনো কাজ নির্ধারিত নেই।</string>
+    <plurals name="progress_days_with_tasks">
+        <item quantity="one">%1$d দিনে কাজ আছে</item>
+        <item quantity="other">%1$d দিনে কাজ আছে</item>
+    </plurals>
+    <string name="progress_best_day">সেরা দিন</string>
+    <string name="progress_least_productive_day">সবচেয়ে কম উৎপাদনশীল</string>
+    <string name="progress_day_detail">%1$s · %2$d%%</string>
+
+    <string name="progress_activity_title">দৈনিক কার্যক্রম</string>
+    <string name="progress_activity_subtitle">প্রতিদিনের সম্পন্ন কাজ</string>
+    <string name="progress_activity_empty">এই মাসে কোনো কাজের রেকর্ড নেই।</string>
+    <string name="progress_activity_description">%1$s-এর দৈনিক কার্যক্রম। সম্পন্ন: %2$d। মোট: %3$d। কাজ থাকা দিন: %4$d।</string>
+
+    <string name="progress_trend_title">সম্পন্নতার প্রবণতা</string>
+    <string name="progress_trend_subtitle">রেকর্ড করা দিনগুলোর গড় সম্পন্নতা</string>
+    <string name="progress_trend_average">গড় %1$d%%</string>
+    <string name="progress_trend_empty">প্রবণতা দেখতে অন্তত দুই দিনের কাজের রেকর্ড করুন।</string>
+    <string name="progress_trend_description">%1$s-এর সম্পন্নতার প্রবণতা। গড়: %2$d%%। কাজ থাকা দিন: %3$d।</string>
+
+    <string name="progress_week_title">এই সপ্তাহ</string>
+    <string name="progress_week_range">%1$s – %2$s</string>
+    <string name="progress_week_empty">এই সপ্তাহে কোনো কাজের রেকর্ড নেই।</string>
+    <string name="progress_week_day_description">%1$s। সম্পন্ন: %2$d। মোট: %3$d।</string>
+    <string-array name="progress_weekday_letters">
+        <item>সো</item>
+        <item>ম</item>
+        <item>বু</item>
+        <item>বৃ</item>
+        <item>শু</item>
+        <item>শ</item>
+        <item>র</item>
+    </string-array>
+    <string-array name="progress_weekday_names">
+        <item>সোমবার</item>
+        <item>মঙ্গলবার</item>
+        <item>বুধবার</item>
+        <item>বৃহস্পতিবার</item>
+        <item>শুক্রবার</item>
+        <item>শনিবার</item>
+        <item>রবিবার</item>
+    </string-array>
+
+    <string name="progress_hourly_title">নির্ধারিত ঘণ্টা অনুযায়ী</string>
+    <string name="progress_hourly_subtitle">এই মাসের সম্পন্নতার ধরন</string>
+    <string name="progress_hourly_empty">এই মাসে ঘণ্টা অনুযায়ী ভাগ করার মতো কাজ নেই।</string>
+    <string name="progress_hourly_anytime">যেকোনো সময়</string>
+    <string name="progress_hourly_row_description">%1$s। সম্পন্ন: %2$d। মোট: %3$d।</string>
+
+    <string name="progress_habits_title">অভ্যাস</string>
+    <string name="progress_habits_subtitle">সম্পন্ন বা মিস হিসেবে চিহ্নিত দিনের ভিত্তিতে</string>
+    <string name="progress_habits_empty">এই মাসে কোনো অভ্যাসের এন্ট্রি নেই।</string>
+    <string name="progress_habits_summary">সম্পন্ন: %1$d · মিস: %2$d</string>
+    <string name="progress_habits_rate">রেকর্ড করা দিনের %1$d%%</string>
+</resources>

@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 6 completion.
+Last updated: Phase 9 completion.
 
 ## Milestones
 
@@ -19,10 +19,13 @@ Last updated: Phase 6 completion.
 | Habit tracker | Completed | Monthly grid with habit management, month navigation and status cycle (Phase 4) |
 | Schedule | Completed | Daily timeline with hour slots, current-hour highlight, countdown, anytime tasks and move actions (Phase 5) |
 | Analytics | Completed | Progress screen: today, weekly and monthly summaries, bar and trend charts, hourly patterns and habit completion (Phase 6) |
-| Reminders | Pending | Phase 7 |
-| Google Drive sync | Pending | Phase 8 |
-| Backup / restore | Pending | Phase 8 |
-| Personalization | Pending | Phase 9 |
+| Reminders | Completed | Task and habit reminders through AlarmManager, notification channels, rescheduling and runtime permission (Phase 7) |
+| Recurring tasks | Completed | Daily, weekly and selected-weekday definitions materialized for a bounded horizon (Phase 7) |
+| Rollover | Completed | Unfinished tasks move to today with a preview, idempotent updates and original-date history (Phase 7) |
+| Home widget | Completed | RemoteViews "Today" widget with summary, quick completion and repository-driven refresh (Phase 7) |
+| Google Drive sync | Pending | Phase 8 (deferred for now) |
+| Backup / restore | Pending | Phase 8 (deferred for now) |
+| Personalization | Completed | Theme modes/presets, accent and priority colors, schedule hours, English/Bangla resources, locale-aware formatting, optional offline prayer times with cached location (Phase 9) |
 | Release | Pending | Phase 10 |
 | KMP/CMP preparation | Pending | Architecture boundaries established only |
 
@@ -388,6 +391,146 @@ their build configuration and dependency boundaries in place.
 - Chart and hourly-row containers expose TalkBack summaries through
   `clearAndSetSemantics`, and no-data states are provided per section.
 
+## Phase 7 — delivered
+
+### Platform-independent reminder contracts (`:core:model`, `:core:domain`)
+
+- `Reminder` and `ReminderKind` describe a one-shot notification request with a
+  stable target id, title and trigger instant. Presentation stays in the
+  platform layer.
+- `ReminderScheduler` is the scheduling contract; scheduling the same target
+  again replaces the previous request.
+- `ReminderPlanner` owns every time rule: task hour plus reminder offset,
+  already-passed checks, and the next daily occurrence for habits (including a
+  one-minute grace window).
+- `ReminderSync` rebuilds or cancels alarms for one task/habit and swallows
+  scheduling failures so notification problems never fail a database write.
+  Repository implementations call it after every mutation.
+- `RescheduleRemindersUseCase` rebuilds all pending reminders after reboot,
+  app update, clock or time-zone changes.
+
+### Android reminders (`:platform:android`)
+
+- `ReminderSchedulerImpl` uses `AlarmManager.setAndAllowWhileIdle` with
+  `RTC_WAKEUP` one-shot alarms. No exact-alarm permission is required.
+- `ReminderNotifications` creates the `tempo_reminders` channel, checks runtime
+  `POST_NOTIFICATIONS` permission on Android 13+ and posts the notification.
+- `ReminderReceiver` reloads the persisted record and notification preference
+  before posting, so stale alarms never notify for deleted/completed records or
+  when notifications are disabled. It reschedules only the habit that fired, so
+  habits due at the same time are not cancelled.
+- `ReminderBootReceiver` handles `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`,
+  `TIME_CHANGED` and `TIMEZONE_CHANGED`.
+- `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED` are declared in the platform
+  manifest; the editor and tracker request permission through the shared
+  `:core:ui` helper.
+
+### Recurring tasks
+
+- `RecurringTask` and `RecurrenceKind` (`DAILY`, `WEEKLY`) hold the definition;
+  `weekdays` supports selected weekdays, and an empty set repeats on the start
+  date's weekday.
+- `MaterializeRecurringTasksUseCase` materializes concrete task rows for a
+  bounded 14-day horizon starting from the definition's start date (or today,
+  whichever is later). A unique `(recurrence_id, recurrence_date)` index and
+  `insertTaskIfAbsent` make repeated runs idempotent.
+- `AddRecurringTaskUseCase` validates through the shared task rules, stores the
+  definition and materializes immediately.
+- `StopRecurringTaskUseCase` tombstones the definition and future occurrences
+  while keeping past and today's occurrences intact.
+- The task editor exposes None/Daily/Weekly/Selected-days repeat options and a
+  stop-recurrence action when editing a generated occurrence.
+
+### Rollover
+
+- `RolloverTasksUseCase` reloads each task from the repository, skips deleted
+  and completed rows, moves only tasks before today and records the first
+  `originalDate`. The operation is idempotent, so confirming a stale preview
+  twice cannot move the same work twice or overwrite newer edits.
+- Home shows a preview dialog listing the tasks and a bulk "Rollover all"
+  action; individual unfinished tasks still move one at a time.
+
+### Background maintenance and widget
+
+- `MaintenanceWorker` runs daily through a unique periodic WorkManager request
+  (battery-not-low constraint) and immediately after launch through a unique
+  one-time request. It extends the recurrence horizon, rebuilds reminders and
+  refreshes the widget. Dependencies come from a Hilt `EntryPoint`, keeping
+  WorkManager's default initializer.
+- `TodayTasksWidgetProvider` renders a RemoteViews summary (completed/total),
+  up to five rows, an empty state and a quick completion/reopen action.
+- `TaskWidgetUpdater` is a domain-level contract; the Android implementation
+  broadcasts to placed widgets after every task mutation and after maintenance.
+
+### Home date handling
+
+- Home now observes the local date instead of capturing it once. A coroutine
+  waits until local midnight, switches the dashboard to the new day and
+  materializes recurring occurrences; the recurring horizon is also extended on
+  launch.
+
+### Database schema v2
+
+- `tasks` gained `reminder_offset_minutes`, `recurrence_id`, `recurrence_date`
+  and `original_date`; `habits` gained `reminder_hour` and `reminder_minute`.
+- New `recurring_tasks` table stores definitions only.
+- `MIGRATION_1_2` adds every column and table explicitly with safe defaults, so
+  existing tasks, habits and logs are preserved.
+
+## Phase 9 — delivered
+
+### Appearance and customization
+
+- `ThemePreset` and `ColorChoice` model enums are persisted in DataStore along
+  with `ThemeMode`. `UserPreferences` also stores optional priority color
+  overrides, schedule hours and prayer-time settings/cache; new fields default
+  safely, preserving existing preferences.
+- `:core:designsystem` adds five presets (`Tempo`, `Ocean`, `Forest`, `Sunset`,
+  `Violet`), optional accent overrides for primary roles, and custom high /
+  medium / low priority colors while keeping semantic defaults when `DEFAULT`
+  is selected.
+- `MainActivity` observes preferences through `AppViewModel` and applies mode
+  (system/light/dark), dynamic color, preset, accent and priority colors at the
+  root, so appearance changes apply immediately and survive restarts.
+- The Settings screen is now a full Hilt MVVM screen with sections for theme,
+  presets, dynamic color, accent, priority colors, schedule hour range,
+  notification toggle (wired to `SetNotificationsEnabledUseCase`) and prayer
+  times.
+- Schedule range changes flow through the existing preferences contract and
+  continue to bound task hour-slot validation and Schedule's hour list.
+
+### Localization
+
+- All user-facing feature strings live in per-module `res/values/strings.xml`
+  resources, with complete `res/values-bn/strings.xml` Bangla translations for
+  the app, navigation, platform widget/reminders, and every feature module.
+- `app/src/main/res/xml/locales_config.xml` declares English and Bangla as
+  supported app locales (Android 13+ per-app language support).
+- `DateTimeFormat` now builds locale-aware patterns with
+  `DateFormat.getBestDateTimePattern`/`SimpleDateFormat` and uses the device's
+  12/24-hour setting, replacing hardcoded month/weekday English output.
+- Tracker weekday header letters moved from a Kotlin constant into a translated
+  string array; task editor and progress weekday arrays also have Bangla
+  values.
+
+### Optional prayer times
+
+- `PrayerCalculationMethod` supports Muslim World League, ISNA, Egyptian,
+  Karachi, Makkah (Umm Al-Qura), Dubai, Singapore and Diyanet/Turkey.
+- `PrayerTimeCalculator` is a platform-independent offline solar calculator.
+  `GetPrayerTimesUseCase` reuses cached results for the same day/method/location
+  and recomputes/caches best-effort when needed; the last times and coordinates
+  persist in DataStore so the feature works offline and across restarts.
+- `LocationProvider` is a domain contract; `AndroidLocationProvider` requests an
+  approximate single fix through `LocationManager` only after the user enables
+  prayer times and taps the location action. `ACCESS_COARSE_LOCATION` is
+  declared with a contextual explanation on the Settings screen and a runtime
+  permission request at the moment of use.
+- Settings shows the location explanation, location action/status, method
+  selector and today's times. Home shows an optional prayer-times card when the
+  feature is enabled and a location is set; core task workflows do not depend on
+  it.
+
 ## Verification
 
 | Check | Result |
@@ -409,6 +552,12 @@ their build configuration and dependency boundaries in place.
 | `:feature:progress:compileDebugKotlin` | Passed |
 | `:feature:progress:lintDebug` | Passed (0 errors) |
 | `.\gradlew.bat clean build` after Phase 6 | Passed (5m 50s, 1570 tasks: lint, existing unit tests, debug + release assemble) |
+| `.\gradlew.bat :app:assembleDebug` after Phase 7 | Passed (debug APK produced) |
+| `.\gradlew.bat build` after Phase 7 | Passed (1560 tasks: lint, existing unit tests, debug + release assemble) |
+| `.\gradlew.bat clean build` after Phase 7 | Passed (6m 7s, 1582 tasks: lint, existing unit tests, debug + release assemble) |
+| `:platform:android:lintDebug` after Phase 7 | Passed after adding the notification permission check and fixing resource/plurals issues |
+| `:feature:settings:lintDebug` after Phase 9 | Passed after replacing `Context.getString` in Compose with `stringResource`/`rememberUpdatedState` |
+| `.\gradlew.bat clean build` after Phase 9 | Passed (5m 51s, 1590 tasks: lint, existing unit tests, debug + release assemble) |
 
 The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 
@@ -416,12 +565,32 @@ The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 
 - Runtime verification on a device/emulator is left to the user.
 - Screenshot-based design verification is not automated yet.
-- Settings remains a placeholder screen; its sync and personalization controls
-  arrive in Phases 8–9.
-- Localization is deferred to Phase 9; Phase 3–6 copy lives in per-module
-  resources in English only.
-- A day rollover is handled by Schedule and Progress; Home is still scoped to
-  the day it was opened on until reminders land in Phase 7.
+- Settings covers appearance, schedule, notifications and optional prayer
+  times. Google Drive sync and backup controls remain pending with Phase 8,
+  which is deferred for now.
+- Localization ships English and Bangla resources with locale-aware date/time
+  formatting; layouts use flexible rows/scrollable choices so translated labels
+  can grow without breaking structure.
+- Prayer times use standard offline solar calculations; high-latitude fallback
+  uses angle-based night portions rather than a separate high-latitude rule
+  set, and times are informational rather than an authoritative religious
+  schedule.
+- Home and Progress follow local midnight and Schedule re-reads the local date,
+  so an open screen moves to the new day without a restart.
+- Reminders use `AlarmManager.setAndAllowWhileIdle` rather than exact alarms, so
+  Android may delay delivery during Doze; exact alarms are intentionally not
+  requested.
+- Notifications require the runtime `POST_NOTIFICATIONS` permission. If it is
+  denied, reminders are skipped silently while every other feature keeps
+  working.
+- Recurring tasks materialize a 14-day horizon; later occurrences appear when
+  Home opens the app or the daily maintenance worker runs. A definition whose
+  `startDate` is in the past begins materializing from today rather than
+  backfilling an unbounded history.
+- The home-screen widget shows at most five tasks because of RemoteViews
+  background limits and also relies on a 30-minute platform update fallback.
+- Recurrence supports daily, weekly and selected weekdays only, as scoped by the
+  roadmap.
 - `SyncRepository` has no implementation until Phase 8.
 - Automated tests are out of scope by project decision; verification relies on
   the build, lint and user runtime checks. No tests are added in any phase.
@@ -507,13 +676,36 @@ The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 | Daily, weekly and monthly insights are available | Met (today card, weekly summary, month summary) |
 | Hour-based and habit completion are available | Met (`HourlyPatternsCard`, `HabitCompletionCard`) |
 
+## Phase 7 acceptance criteria
+
+| Criterion | Status |
+| --- | --- |
+| Notifications work within Android platform restrictions | Met (`setAndAllowWhileIdle`, permission check, channels; exact alarms deliberately avoided) |
+| Editing tasks updates reminders | Met (`ReminderSync` runs inside every repository mutation) |
+| Recurring tasks do not create duplicates | Met (unique `(recurrence_id, recurrence_date)` index + `insertTaskIfAbsent`) |
+| Rollover does not lose original task information | Met (identity preserved; `originalDate` records the first date) |
+| All new features remain optional | Met (reminders default off, notifications permission optional, recurrence defaults to None, rollover requires confirmation, widget is opt-in by placement) |
+
+## Phase 9 acceptance criteria
+
+| Criterion | Status |
+| --- | --- |
+| Light, dark and system-default themes are available | Met (`ThemeMode` + Settings selector + `AppViewModel` wiring) |
+| Theme preference survives restarts | Met (DataStore-backed preferences observed at the activity root) |
+| Custom priority colors, theme presets, optional accent and schedule hours are configurable | Met (Settings appearance/schedule sections; design-system presets and overrides) |
+| All user-facing strings are externalized with Bangla support | Met (per-module English + `values-bn` resources, locale config, translated weekday arrays) |
+| Date and time formatting respects locale and device clock setting | Met (`DateTimeFormat` uses locale-aware platform patterns and 12/24-hour setting) |
+| Localization does not break layouts | Implemented with scrollable/wrapping choice rows and flexible text containers; runtime layout check left to user |
+| Location permission is requested only when needed with a clear explanation | Met (coarse permission declared; requested only from prayer-times location action; explanation shown in Settings) |
+| Calculation method is configurable and results are cached locally | Met (method selector; DataStore cache of last times and coordinates) |
+| Offline/graceful failures do not affect core workflows | Met (prayer failures only show a Settings message; Home card is optional; calculator works offline) |
+
 ## Next milestone
 
-**Phase 7 — Reminders and recurring tasks**
+**Phase 10 — Testing, optimization and release** (Phase 8 Google Drive sync and
+backup deferred by request; Settings leaves space for its controls once added)
 
-1. Define platform-independent reminder and recurrence contracts.
-2. Add Android notification scheduling through WorkManager/AlarmManager.
-3. Support task and habit reminders with reschedule/cancel on edits.
-4. Add recurring task definitions without generating unlimited future records.
-5. Implement rollover with a preview and duplicate protection.
-6. Add the Home screen widget and keep it refreshed after task changes.
+1. Add unit tests for use cases and business rules.
+2. Optimize startup, list rendering and database access.
+3. Validate release configuration (R8, signing, versioning).
+4. Final accessibility, layout and device verification.

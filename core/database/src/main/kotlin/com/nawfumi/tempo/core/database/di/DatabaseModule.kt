@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.nawfumi.tempo.core.database.TempoDatabase
 import com.nawfumi.tempo.core.database.dao.HabitDao
 import com.nawfumi.tempo.core.database.dao.HabitLogDao
+import com.nawfumi.tempo.core.database.dao.RecurringTaskDao
 import com.nawfumi.tempo.core.database.dao.TaskDao
 import com.nawfumi.tempo.core.database.migration.DatabaseMigrations
 import dagger.Module
@@ -34,4 +35,8 @@ object DatabaseModule {
 
     @Provides
     fun provideHabitLogDao(database: TempoDatabase): HabitLogDao = database.habitLogDao()
+
+    @Provides
+    fun provideRecurringTaskDao(database: TempoDatabase): RecurringTaskDao =
+        database.recurringTaskDao()
 }

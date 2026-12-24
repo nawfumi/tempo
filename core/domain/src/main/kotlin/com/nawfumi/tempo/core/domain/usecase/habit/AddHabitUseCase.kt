@@ -15,9 +15,16 @@ class AddHabitUseCase @Inject constructor(
     private val timeProvider: TimeProvider,
     private val idProvider: IdProvider,
 ) {
-    suspend operator fun invoke(name: String): TempoResult<Habit> {
+    suspend operator fun invoke(
+        name: String,
+        reminderHour: Int? = null,
+        reminderMinute: Int = 0,
+    ): TempoResult<Habit> {
         val trimmedName = name.trim()
         HabitValidator.validate(trimmedName)?.let { return TempoResult.Failure(it) }
+        HabitValidator.validateReminder(reminderHour, reminderMinute)?.let {
+            return TempoResult.Failure(it)
+        }
 
         val now = timeProvider.now()
         val habit = Habit(
@@ -25,6 +32,8 @@ class AddHabitUseCase @Inject constructor(
             name = trimmedName,
             createdAt = now,
             updatedAt = now,
+            reminderHour = reminderHour,
+            reminderMinute = reminderMinute,
         )
 
         return tempoCatching {

@@ -2,6 +2,7 @@ package com.nawfumi.tempo.feature.home
 
 import com.nawfumi.tempo.core.common.result.TempoError
 import com.nawfumi.tempo.core.model.progress.DailyProgress
+import com.nawfumi.tempo.core.model.prayer.PrayerTimes
 import com.nawfumi.tempo.core.model.task.Task
 import kotlinx.datetime.LocalDate
 
@@ -17,6 +18,7 @@ data class HomeUiState(
     val tasks: List<Task> = emptyList(),
     val unfinishedTasks: List<Task> = emptyList(),
     val progress: DailyProgress? = null,
+    val prayerTimes: PrayerTimes? = null,
     val isLoading: Boolean = true,
     val error: TempoError? = null,
 ) {

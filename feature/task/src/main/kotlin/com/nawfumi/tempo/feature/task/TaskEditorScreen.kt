@@ -32,6 +32,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -45,6 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,8 +64,13 @@ import com.nawfumi.tempo.core.ui.format.epochMillisToUtcLocalDate
 import com.nawfumi.tempo.core.ui.format.formatHourSlot
 import com.nawfumi.tempo.core.ui.format.formatMediumDate
 import com.nawfumi.tempo.core.ui.format.toUtcEpochMillis
+import com.nawfumi.tempo.core.ui.permission.rememberNotificationPermissionRequest
 import com.nawfumi.tempo.core.ui.preview.ThemePreviews
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+
+private const val DEFAULT_REMINDER_OFFSET = 0
+private val REMINDER_OFFSETS = listOf(0, 5, 10, 15, 30, 60)
 
 /**
  * Task create/edit screen.
@@ -81,15 +89,25 @@ fun TaskEditorScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val currentOnNavigateBack by rememberUpdatedState(onNavigateBack)
+    val requestNotificationPermission = rememberNotificationPermissionRequest()
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 TaskEditorUiEffect.Saved -> currentOnNavigateBack()
+                TaskEditorUiEffect.RecurrenceStopped -> snackbarHostState.showSnackbar(
+                    message = resources.getString(R.string.task_editor_recurrence_stopped),
+                )
                 is TaskEditorUiEffect.ShowError -> snackbarHostState.showSnackbar(
                     message = resources.getString(effect.error.messageRes()),
                 )
             }
+        }
+    }
+
+    LaunchedEffect(uiState.reminderOffsetMinutes) {
+        if (uiState.reminderOffsetMinutes != null) {
+            requestNotificationPermission()
         }
     }
 
@@ -303,6 +321,35 @@ private fun EditorForm(
             onHourSlotChanged = { onEvent(TaskEditorUiEvent.HourSlotChanged(it)) },
         )
 
+        ReminderSelector(
+            hourSlot = uiState.hourSlot,
+            reminderOffsetMinutes = uiState.reminderOffsetMinutes,
+            isError = uiState.showReminderError,
+            enabled = !uiState.isSaving,
+            onReminderChanged = {
+                onEvent(TaskEditorUiEvent.ReminderChanged(it))
+            },
+        )
+
+        if (!uiState.isEditing) {
+            RepeatSelector(
+                repeatOption = uiState.repeatOption,
+                selectedWeekdays = uiState.selectedWeekdays,
+                enabled = !uiState.isSaving,
+                onRepeatOptionChanged = {
+                    onEvent(TaskEditorUiEvent.RepeatOptionChanged(it))
+                },
+                onWeekdayToggled = {
+                    onEvent(TaskEditorUiEvent.WeekdayToggled(it))
+                },
+            )
+        } else if (uiState.isRecurringOccurrence) {
+            RecurringTaskCard(
+                enabled = !uiState.isSaving,
+                onStopRecurrence = { onEvent(TaskEditorUiEvent.StopRecurrence) },
+            )
+        }
+
         if (uiState.isSaving) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
@@ -344,7 +391,7 @@ private fun HourSlotSelector(
         onExpandedChange = { if (enabled) expanded = it },
     ) {
         OutlinedTextField(
-            value = hourSlot?.let(::formatHourSlot) ?: anyTime,
+            value = hourSlot?.let { formatHourSlot(it) } ?: anyTime,
             onValueChange = {},
             readOnly = true,
             enabled = enabled,
@@ -379,7 +426,7 @@ private fun HourSlotSelector(
         ) {
             options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option?.let(::formatHourSlot) ?: anyTime) },
+                    text = { Text(option?.let { formatHourSlot(it) } ?: anyTime) },
                     onClick = {
                         onHourSlotChanged(option)
                         expanded = false
@@ -388,6 +435,203 @@ private fun HourSlotSelector(
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderSelector(
+    hourSlot: Int?,
+    reminderOffsetMinutes: Int?,
+    isError: Boolean,
+    enabled: Boolean,
+    onReminderChanged: (Int?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val reminderEnabled = reminderOffsetMinutes != null
+    val canEnable = hourSlot != null && enabled
+
+    TempoCard(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.task_editor_reminder_label),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(Modifier.height(TempoSpacing.xxs))
+                Text(
+                    text = stringResource(R.string.task_editor_reminder_description),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = reminderEnabled,
+                onCheckedChange = { checked ->
+                    onReminderChanged(if (checked) DEFAULT_REMINDER_OFFSET else null)
+                },
+                enabled = canEnable,
+            )
+        }
+
+        if (hourSlot == null) {
+            Spacer(Modifier.height(TempoSpacing.xs))
+            Text(
+                text = stringResource(R.string.task_editor_reminder_needs_hour),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else if (reminderEnabled) {
+            Spacer(Modifier.height(TempoSpacing.sm))
+            ExposedDropdownMenuBox(
+                expanded = expanded,
+                onExpandedChange = { if (enabled) expanded = it },
+            ) {
+                OutlinedTextField(
+                    value = reminderOffsetLabel(reminderOffsetMinutes ?: 0),
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = enabled,
+                    label = { Text(stringResource(R.string.task_editor_reminder_when)) },
+                    trailingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.ArrowDropDown,
+                            contentDescription = null,
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .menuAnchor(
+                            ExposedDropdownMenuAnchorType.PrimaryNotEditable,
+                            enabled = enabled,
+                        ),
+                )
+                ExposedDropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                ) {
+                    REMINDER_OFFSETS.forEach { offset ->
+                        DropdownMenuItem(
+                            text = { Text(reminderOffsetLabel(offset)) },
+                            onClick = {
+                                onReminderChanged(offset)
+                                expanded = false
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
+        if (isError) {
+            Spacer(Modifier.height(TempoSpacing.xs))
+            Text(
+                text = stringResource(R.string.task_editor_error_reminder),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+@Composable
+private fun reminderOffsetLabel(offsetMinutes: Int): String =
+    if (offsetMinutes == 0) {
+        stringResource(R.string.task_editor_reminder_at_time)
+    } else {
+        pluralStringResource(
+            R.plurals.task_editor_reminder_minutes_before,
+            offsetMinutes,
+            offsetMinutes,
+        )
+    }
+
+@Composable
+private fun RepeatSelector(
+    repeatOption: RepeatOption,
+    selectedWeekdays: Set<DayOfWeek>,
+    enabled: Boolean,
+    onRepeatOptionChanged: (RepeatOption) -> Unit,
+    onWeekdayToggled: (DayOfWeek) -> Unit,
+) {
+    val weekdayLetters = stringArrayResource(R.array.task_editor_weekday_letters)
+
+    Column {
+        Text(
+            text = stringResource(R.string.task_editor_repeat_label),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Spacer(Modifier.height(TempoSpacing.sm))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(TempoSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(TempoSpacing.xs),
+        ) {
+            RepeatOption.entries.forEach { option ->
+                FilterChip(
+                    selected = repeatOption == option,
+                    onClick = { onRepeatOptionChanged(option) },
+                    label = { Text(option.label()) },
+                    enabled = enabled,
+                )
+            }
+        }
+
+        if (repeatOption == RepeatOption.SELECTED_DAYS) {
+            Spacer(Modifier.height(TempoSpacing.sm))
+            Text(
+                text = stringResource(R.string.task_editor_repeat_days_label),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(TempoSpacing.xs))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(TempoSpacing.xs),
+                verticalArrangement = Arrangement.spacedBy(TempoSpacing.xs),
+            ) {
+                DayOfWeek.entries.forEach { day ->
+                    FilterChip(
+                        selected = day in selectedWeekdays,
+                        onClick = { onWeekdayToggled(day) },
+                        label = { Text(weekdayLetters[day.ordinal]) },
+                        enabled = enabled,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecurringTaskCard(
+    enabled: Boolean,
+    onStopRecurrence: () -> Unit,
+) {
+    TempoCard(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.task_editor_recurring_title),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Spacer(Modifier.height(TempoSpacing.xxs))
+        Text(
+            text = stringResource(R.string.task_editor_recurring_message),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(TempoSpacing.sm))
+        TempoButton(
+            text = stringResource(R.string.task_editor_recurring_stop),
+            onClick = onStopRecurrence,
+            variant = TempoButtonVariant.Text,
+            enabled = enabled,
+        )
+    }
+}
+
+@Composable
+private fun RepeatOption.label(): String = when (this) {
+    RepeatOption.NONE -> stringResource(R.string.task_editor_repeat_none)
+    RepeatOption.DAILY -> stringResource(R.string.task_editor_repeat_daily)
+    RepeatOption.WEEKLY -> stringResource(R.string.task_editor_repeat_weekly)
+    RepeatOption.SELECTED_DAYS -> stringResource(R.string.task_editor_repeat_selected_days)
 }
 
 @Composable

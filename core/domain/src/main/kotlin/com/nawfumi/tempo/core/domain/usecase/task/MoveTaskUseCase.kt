@@ -43,10 +43,19 @@ class MoveTaskUseCase @Inject constructor(
         TaskValidator.validate(existing.title, hourSlotToValidate, preferences.scheduleHourRange)?.let {
             return TempoResult.Failure(it)
         }
+        val reminderOffsetMinutes = if (newHourSlot == null) null else existing.reminderOffsetMinutes
+        TaskValidator.validateReminder(newHourSlot, reminderOffsetMinutes)?.let {
+            return TempoResult.Failure(it)
+        }
 
         val updated = existing.copy(
             scheduledDate = newDate,
             hourSlot = newHourSlot,
+            reminderOffsetMinutes = reminderOffsetMinutes,
+            // Remember the first date the work was planned for, even after
+            // repeated moves, without changing the task identity.
+            originalDate = existing.originalDate
+                ?: existing.scheduledDate.takeIf { newDate != existing.scheduledDate },
             updatedAt = timeProvider.now(),
             syncStatus = SyncStatus.PENDING,
         )

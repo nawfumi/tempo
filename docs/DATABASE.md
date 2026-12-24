@@ -1,6 +1,6 @@
 # Database
 
-> **Status: implemented in Phase 2.** Schema version 1 is defined in
+> **Status: implemented through Phase 7.** Schema version 2 is defined in
 > `:core:database`; the exported schema lives in `core/database/schemas/`. This
 > document describes the current schema and the rules that keep it safe to
 > evolve.
@@ -29,6 +29,10 @@
 | `priority` | TEXT NOT NULL | `LOW`, `MEDIUM`, `HIGH` |
 | `scheduled_date` | TEXT NOT NULL | local calendar date |
 | `hour_slot` | INTEGER NULL | within the configured schedule range (default 6..23); null means "any time" |
+| `reminder_offset_minutes` | INTEGER NULL | minutes before `hour_slot`; null means no reminder |
+| `recurrence_id` | TEXT NULL | definition that generated this occurrence |
+| `recurrence_date` | TEXT NULL | occurrence date inside a recurrence series |
+| `original_date` | TEXT NULL | first date the task was scheduled on after a rollover |
 | `is_completed` | INTEGER NOT NULL | 0/1 |
 | `completed_at` | INTEGER NULL | UTC epoch millis |
 | `created_at` | INTEGER NOT NULL | UTC epoch millis |
@@ -41,6 +45,9 @@ Indexes:
 - `(scheduled_date, deleted_at)` for daily and unfinished-task queries.
 - `(is_completed, scheduled_date)` for completion analytics.
 - `(updated_at)` for synchronization scans.
+- Unique `(recurrence_id, recurrence_date)` so each series date materializes at
+  most once. Ordinary tasks keep both columns null, and SQLite allows multiple
+  null rows in a unique index.
 
 ### `habits`
 
@@ -51,6 +58,8 @@ Indexes:
 | `created_at` | INTEGER NOT NULL | UTC epoch millis |
 | `updated_at` | INTEGER NOT NULL | UTC epoch millis |
 | `deleted_at` | INTEGER NULL | tombstone; historical logs survive |
+| `reminder_hour` | INTEGER NULL | local reminder hour (0..23); null means reminders are off |
+| `reminder_minute` | INTEGER NOT NULL | local reminder minute (0..59), default 0 |
 
 ### `habit_logs`
 
@@ -70,6 +79,32 @@ Constraints and indexes:
 - Upserts are an atomic read-modify-write transaction on `(habit_id, date)`, so
   concurrent updates cannot violate the unique index.
 
+### `recurring_tasks`
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | TEXT PK | UUID |
+| `title` | TEXT NOT NULL | copied into each generated occurrence |
+| `priority` | TEXT NOT NULL | `LOW`, `MEDIUM`, `HIGH` |
+| `hour_slot` | INTEGER NULL | copied into occurrences |
+| `start_date` | TEXT NOT NULL | first day the series may occur |
+| `recurrence_kind` | TEXT NOT NULL | `DAILY`, `WEEKLY` |
+| `weekdays` | TEXT NOT NULL | comma-separated ISO day names; empty means the start date's weekday |
+| `reminder_offset_minutes` | INTEGER NULL | copied into occurrences |
+| `created_at` | INTEGER NOT NULL | UTC epoch millis |
+| `updated_at` | INTEGER NOT NULL | UTC epoch millis |
+| `deleted_at` | INTEGER NULL | tombstone; past occurrences survive |
+| `sync_status` | TEXT NOT NULL | `PENDING`, `SYNCED`, `CONFLICT` |
+
+Indexes:
+
+- `(updated_at)` for synchronization scans.
+- `(deleted_at)` for active-definition queries.
+
+Concrete occurrences live in `tasks` and reference this row through
+`recurrence_id`. Only a bounded horizon is materialized, so the definition table
+never generates an unlimited future history.
+
 ## Queries needed by features
 
 | Feature | Query |
@@ -79,15 +114,18 @@ Constraints and indexes:
 | Schedule | tasks for a date with a non-null hour, grouped by hour |
 | Tracker | active habits; habit logs for a month range |
 | Progress | daily completion counts for a month; per-hour completion counts |
+| Reminders | tasks with a reminder offset and incomplete status; habits with a reminder hour |
+| Recurrence | active definitions; occurrences generated after a date |
+| Widget | tasks for today, ordered by priority |
 | Sync | records changed since the last sync, including tombstones |
 
 ## Room configuration
 
 - Room 2.8.5 with KSP (`androidx.room:room-runtime`, `room-ktx`,
   `room-compiler` via `ksp`).
-- One `TempoDatabase` in `:core:database`, version 1.
+- One `TempoDatabase` in `:core:database`, version 2.
 - Type converters for `LocalDate` (ISO-8601 string), `Instant` (UTC epoch
-  millis), `TaskPriority`, `HabitStatus` and `SyncStatus`.
+  millis), `TaskPriority`, `HabitStatus`, `SyncStatus` and `RecurrenceKind`.
 - `exportSchema = true`; the generated schema is committed under
   `core/database/schemas/`.
 - Migrations are registered through `DatabaseMigrations.ALL` and applied by
@@ -96,6 +134,11 @@ Constraints and indexes:
 - No `fallbackToDestructiveMigration` in production.
 
 ## Migrations
+
+Version 2 (`MIGRATION_1_2`) adds the reminder and recurrence columns to `tasks`
+and `habits`, creates the `recurring_tasks` table and adds the unique
+recurrence-occurrence index. New columns are nullable or have safe defaults, so
+existing rows are preserved.
 
 For every schema change:
 
@@ -114,7 +157,6 @@ the emulator. No test suites are added in any phase.
 
 ## Deferred models
 
-Not implemented until needed: `RecurringTask`, `Reminder`, `TaskRecurrence`,
-`SyncMetadata`, `BackupMetadata`. The schema is designed to accommodate them
-without breaking existing tables. User preferences are stored in DataStore
-(`:core:datastore`), not in Room.
+Not implemented until needed: `SyncMetadata` and `BackupMetadata`. The schema is
+designed to accommodate them without breaking existing tables. User preferences
+are stored in DataStore (`:core:datastore`), not in Room.

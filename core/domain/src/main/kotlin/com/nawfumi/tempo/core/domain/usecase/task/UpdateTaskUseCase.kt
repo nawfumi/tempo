@@ -46,12 +46,16 @@ class UpdateTaskUseCase @Inject constructor(
         TaskValidator.validate(trimmedTitle, hourSlotToValidate, preferences.scheduleHourRange)?.let {
             return TempoResult.Failure(it)
         }
+        TaskValidator.validateReminder(task.hourSlot, task.reminderOffsetMinutes)?.let {
+            return TempoResult.Failure(it)
+        }
 
         val updated = existing.copy(
             title = trimmedTitle,
             priority = task.priority,
             scheduledDate = task.scheduledDate,
             hourSlot = task.hourSlot,
+            reminderOffsetMinutes = task.reminderOffsetMinutes,
             updatedAt = timeProvider.now(),
             syncStatus = SyncStatus.PENDING,
         )

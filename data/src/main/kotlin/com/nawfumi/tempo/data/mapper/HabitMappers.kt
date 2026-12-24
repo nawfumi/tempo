@@ -9,6 +9,8 @@ internal fun HabitEntity.toDomain(): Habit = Habit(
     createdAt = createdAt,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
+    reminderHour = reminderHour,
+    reminderMinute = reminderMinute,
 )
 
 internal fun Habit.toEntity(): HabitEntity = HabitEntity(
@@ -17,4 +19,6 @@ internal fun Habit.toEntity(): HabitEntity = HabitEntity(
     createdAt = createdAt,
     updatedAt = updatedAt,
     deletedAt = deletedAt,
+    reminderHour = reminderHour,
+    reminderMinute = reminderMinute,
 )

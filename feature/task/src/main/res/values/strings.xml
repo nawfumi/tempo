@@ -25,4 +25,35 @@
     <string name="task_editor_error_storage">Something went wrong while saving. Please try again.</string>
     <string name="task_editor_retry">Try again</string>
     <string name="task_editor_loading">Loading task…</string>
+    <string name="task_editor_reminder_label">Reminder</string>
+    <string name="task_editor_reminder_description">Notify me before this task starts.</string>
+    <string name="task_editor_reminder_needs_hour">Choose an hour slot to enable a reminder.</string>
+    <string name="task_editor_reminder_when">Remind me</string>
+    <string name="task_editor_reminder_at_time">At the scheduled time</string>
+    <string name="task_editor_error_reminder">Choose a valid reminder time, or turn the reminder off.</string>
+    <string name="task_editor_repeat_label">Repeat</string>
+    <string name="task_editor_repeat_none">Never</string>
+    <string name="task_editor_repeat_daily">Daily</string>
+    <string name="task_editor_repeat_weekly">Weekly</string>
+    <string name="task_editor_repeat_selected_days">Selected days</string>
+    <string name="task_editor_repeat_days_label">Repeat on</string>
+    <string name="task_editor_recurring_title">Repeating task</string>
+    <string name="task_editor_recurring_message">This task belongs to a repeating series. Past and current occurrences stay as they are.</string>
+    <string name="task_editor_recurring_stop">Stop repeating</string>
+    <string name="task_editor_recurrence_stopped">Repeating stopped</string>
+
+    <plurals name="task_editor_reminder_minutes_before">
+        <item quantity="one">%1$d minute before</item>
+        <item quantity="other">%1$d minutes before</item>
+    </plurals>
+
+    <string-array name="task_editor_weekday_letters">
+        <item>M</item>
+        <item>T</item>
+        <item>W</item>
+        <item>T</item>
+        <item>F</item>
+        <item>S</item>
+        <item>S</item>
+    </string-array>
 </resources>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="schedule_today">আজ</string>
+    <string name="schedule_tomorrow">আগামীকাল</string>
+    <string name="schedule_yesterday">গতকাল</string>
+    <string name="schedule_back_to_today">আজে ফিরে যান</string>
+    <string name="schedule_previous_day">আগের দিন</string>
+    <string name="schedule_next_day">পরের দিন</string>
+    <string name="schedule_now">এখন</string>
+    <plurals name="schedule_time_remaining">
+        <item quantity="one">এই ঘণ্টায় %1$d মিনিট বাকি</item>
+        <item quantity="other">এই ঘণ্টায় %1$d মিনিট বাকি</item>
+    </plurals>
+    <string name="schedule_anytime_title">যেকোনো সময়</string>
+    <string name="schedule_anytime_subtitle">নির্দিষ্ট ঘণ্টা নেই</string>
+    <string name="schedule_add_task">কাজ যোগ করুন</string>
+    <string name="schedule_add_another_task">আরেকটি কাজ যোগ করুন</string>
+    <string name="schedule_task_actions">%1$s-এর অ্যাকশন</string>
+    <string name="schedule_task_edit">সম্পাদনা</string>
+    <string name="schedule_task_move">অন্য ঘণ্টায় সরান</string>
+    <string name="schedule_task_delete">মুছুন</string>
+    <string name="schedule_task_deleted">কাজ মুছে ফেলা হয়েছে</string>
+    <string name="schedule_task_restored">কাজ পুনরুদ্ধার হয়েছে</string>
+    <string name="schedule_undo">ফিরিয়ে আনুন</string>
+    <string name="schedule_move_dialog_title">কাজ সরান</string>
+    <string name="schedule_move_dialog_anytime">যেকোনো সময়</string>
+    <string name="schedule_move_dialog_confirm">সরান</string>
+    <string name="schedule_move_dialog_cancel">বাতিল</string>
+    <string name="schedule_priority_high">উচ্চ</string>
+    <string name="schedule_priority_medium">মধ্যম</string>
+    <string name="schedule_priority_low">নিম্ন</string>
+    <string name="schedule_toggle_completion">%1$s-এর সম্পন্ন অবস্থা বদলান</string>
+    <string name="schedule_loading">আপনার সময়সূচি লোড হচ্ছে…</string>
+    <string name="schedule_error_title">সময়সূচি লোড করা যায়নি</string>
+    <string name="schedule_error_validation">কাজের তথ্য যাচাই করে আবার চেষ্টা করুন।</string>
+    <string name="schedule_error_not_found">ওই কাজটি আর নেই।</string>
+    <string name="schedule_error_storage">সময়সূচি লোড করার সময় কিছু ভুল হয়েছে। আবার চেষ্টা করুন।</string>
+    <string name="schedule_retry">আবার চেষ্টা করুন</string>
+</resources>

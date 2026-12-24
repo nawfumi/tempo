@@ -26,6 +26,7 @@ class AddTaskUseCase @Inject constructor(
         priority: TaskPriority,
         scheduledDate: LocalDate,
         hourSlot: Int? = null,
+        reminderOffsetMinutes: Int? = null,
     ): TempoResult<Task> {
         val preferences = when (
             val result = tempoCatching { preferencesRepository.preferences.first() }
@@ -35,7 +36,12 @@ class AddTaskUseCase @Inject constructor(
         }
 
         val trimmedTitle = title.trim()
-        TaskValidator.validate(trimmedTitle, hourSlot, preferences.scheduleHourRange)?.let {
+        TaskValidator.validate(
+            title = trimmedTitle,
+            hourSlot = hourSlot,
+            hourRange = preferences.scheduleHourRange,
+            reminderOffsetMinutes = reminderOffsetMinutes,
+        )?.let {
             return TempoResult.Failure(it)
         }
 
@@ -46,6 +52,7 @@ class AddTaskUseCase @Inject constructor(
             priority = priority,
             scheduledDate = scheduledDate,
             hourSlot = hourSlot,
+            reminderOffsetMinutes = reminderOffsetMinutes,
             createdAt = now,
             updatedAt = now,
             syncStatus = SyncStatus.PENDING,

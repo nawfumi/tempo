@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Today\'s tasks</string>
+    <string name="widget_description">A summary of today\'s tasks with quick completion.</string>
+    <string name="widget_title">Today</string>
+    <plurals name="widget_summary">
+        <item quantity="one">%1$d of %2$d done</item>
+        <item quantity="other">%1$d of %2$d done</item>
+    </plurals>
+    <string name="widget_empty">No tasks for today</string>
+    <string name="widget_open">Open Tempo</string>
+    <string name="widget_complete_task">Complete %1$s</string>
+    <string name="widget_reopen_task">Reopen %1$s</string>
+
+    <string name="reminder_channel_name">Reminders</string>
+    <string name="reminder_channel_description">Task and habit reminders scheduled in Tempo</string>
+    <string name="reminder_task_body">It\'s time for this task.</string>
+    <string name="reminder_habit_body">It\'s time for this habit.</string>
+</resources>

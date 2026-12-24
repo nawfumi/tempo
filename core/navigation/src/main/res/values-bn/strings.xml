@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="destination_home">হোম</string>
+    <string name="destination_tracker">ট্র্যাকার</string>
+    <string name="destination_schedule">সময়সূচি</string>
+    <string name="destination_progress">অগ্রগতি</string>
+    <string name="destination_settings">সেটিংস</string>
+</resources>

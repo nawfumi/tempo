@@ -4,9 +4,11 @@ import com.nawfumi.tempo.core.datastore.PreferencesRepositoryImpl
 import com.nawfumi.tempo.core.domain.repository.HabitLogRepository
 import com.nawfumi.tempo.core.domain.repository.HabitRepository
 import com.nawfumi.tempo.core.domain.repository.PreferencesRepository
+import com.nawfumi.tempo.core.domain.repository.RecurringTaskRepository
 import com.nawfumi.tempo.core.domain.repository.TaskRepository
 import com.nawfumi.tempo.data.repository.HabitLogRepositoryImpl
 import com.nawfumi.tempo.data.repository.HabitRepositoryImpl
+import com.nawfumi.tempo.data.repository.RecurringTaskRepositoryImpl
 import com.nawfumi.tempo.data.repository.TaskRepositoryImpl
 import dagger.Binds
 import dagger.Module
@@ -30,6 +32,12 @@ abstract class DataModule {
     @Binds
     @Singleton
     abstract fun bindHabitLogRepository(impl: HabitLogRepositoryImpl): HabitLogRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindRecurringTaskRepository(
+        impl: RecurringTaskRepositoryImpl,
+    ): RecurringTaskRepository
 
     @Binds
     @Singleton

@@ -1,37 +1,103 @@
 package com.nawfumi.tempo.core.ui.format
 
+import android.text.format.DateFormat
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 
-// Localization is deferred to Phase 9; these helpers keep a single, consistent
-// presentation format in the meantime and avoid each feature inventing its own.
+// Formatting uses the platform's locale-aware patterns and the user's 12/24
+// hour setting so dates and times read naturally in English and Bangla.
 
-private val monthAbbreviations = listOf(
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-)
+private fun dateCalendar(date: LocalDate, locale: Locale): Calendar =
+    Calendar.getInstance(locale).apply {
+        clear()
+        set(date.year, date.monthNumber - 1, date.dayOfMonth, 12, 0, 0)
+    }
 
-private val monthNames = listOf(
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-)
+private fun timeCalendar(hour: Int, minute: Int, locale: Locale): Calendar =
+    Calendar.getInstance(locale).apply {
+        clear()
+        set(2000, Calendar.JANUARY, 1, hour, minute, 0)
+    }
 
-/** Formats a year and 1-based month as `January 2026`. */
-fun formatMonthYear(year: Int, month: Int): String = "${monthNames[month - 1]} $year"
+/** Formats a year and 1-based month using locale-aware month names. */
+fun formatMonthYear(
+    year: Int,
+    month: Int,
+    locale: Locale = Locale.getDefault(),
+): String {
+    val calendar = Calendar.getInstance(locale).apply {
+        clear()
+        set(year, month - 1, 1, 12, 0, 0)
+    }
+    val pattern = DateFormat.getBestDateTimePattern(locale, "yMMMM")
+    return SimpleDateFormat(pattern, locale).format(calendar.time)
+}
 
-/** Formats a date as `Jan 5, 2026`. */
-fun formatMediumDate(date: LocalDate): String =
-    "${monthAbbreviations[date.monthNumber - 1]} ${date.dayOfMonth}, ${date.year}"
+/** Formats a date using the locale's medium date pattern, for example `Jan 5, 2026`. */
+fun formatMediumDate(
+    date: LocalDate,
+    locale: Locale = Locale.getDefault(),
+): String {
+    val pattern = DateFormat.getBestDateTimePattern(locale, "yMMMd")
+    return SimpleDateFormat(pattern, locale).format(dateCalendar(date, locale).time)
+}
 
-/** Formats a date as `Jan 5`. */
-fun formatShortDate(date: LocalDate): String =
-    "${monthAbbreviations[date.monthNumber - 1]} ${date.dayOfMonth}"
+/** Formats a date using the locale's short month-day pattern, for example `Jan 5`. */
+fun formatShortDate(
+    date: LocalDate,
+    locale: Locale = Locale.getDefault(),
+): String {
+    val pattern = DateFormat.getBestDateTimePattern(locale, "MMMd")
+    return SimpleDateFormat(pattern, locale).format(dateCalendar(date, locale).time)
+}
 
-/** Formats an hour slot in 24-hour notation, for example `14:00`. */
-fun formatHourSlot(hour: Int): String = hour.toString().padStart(2, '0') + ":00"
+/**
+ * Formats an hour slot using the locale-aware clock style and the user's
+ * 12/24 hour setting, for example `14:00` or `2:00 PM`.
+ */
+fun formatHourSlot(
+    hour: Int,
+    is24Hour: Boolean,
+    locale: Locale = Locale.getDefault(),
+): String {
+    val skeleton = if (is24Hour) "Hm" else "hm"
+    val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
+    return SimpleDateFormat(pattern, locale).format(timeCalendar(hour, 0, locale).time)
+}
+
+/** Composable overload that respects the device's 12/24 hour setting. */
+@Composable
+fun formatHourSlot(hour: Int): String {
+    val context = LocalContext.current
+    return formatHourSlot(hour, DateFormat.is24HourFormat(context))
+}
+
+/** Formats a time of day using the locale-aware clock style and 12/24 hour setting. */
+fun formatTimeOfDay(
+    hour: Int,
+    minute: Int,
+    is24Hour: Boolean,
+    locale: Locale = Locale.getDefault(),
+): String {
+    val skeleton = if (is24Hour) "Hm" else "hm"
+    val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
+    return SimpleDateFormat(pattern, locale).format(timeCalendar(hour, minute, locale).time)
+}
+
+/** Composable overload that respects the device's 12/24 hour setting. */
+@Composable
+fun formatTimeOfDay(hour: Int, minute: Int): String {
+    val context = LocalContext.current
+    return formatTimeOfDay(hour, minute, DateFormat.is24HourFormat(context))
+}
 
 /**
  * Converts a calendar date to the UTC-midnight epoch milliseconds expected by

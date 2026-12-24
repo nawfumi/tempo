@@ -22,4 +22,8 @@ data class HabitEntity(
     val updatedAt: Instant,
     @ColumnInfo(name = "deleted_at")
     val deletedAt: Instant?,
+    @ColumnInfo(name = "reminder_hour")
+    val reminderHour: Int?,
+    @ColumnInfo(name = "reminder_minute", defaultValue = "0")
+    val reminderMinute: Int,
 )

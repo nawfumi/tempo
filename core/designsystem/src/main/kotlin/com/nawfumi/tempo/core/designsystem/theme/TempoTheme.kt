@@ -14,25 +14,40 @@ import androidx.compose.ui.platform.LocalContext
  *
  * Dynamic color is opt-in (and off by default) because the product relies on a
  * restrained, consistent visual language and on semantic priority colors that
- * should not be replaced by wallpaper-derived hues.
+ * should not be replaced by wallpaper-derived hues. Theme presets and the
+ * optional accent color remain available even when dynamic color is off.
  */
 @Composable
 fun TempoTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
+    preset: TempoThemePreset = TempoThemePreset.TEMPO,
+    accentColor: TempoPaletteColor = TempoPaletteColor.DEFAULT,
+    priorityHighColor: TempoPaletteColor = TempoPaletteColor.DEFAULT,
+    priorityMediumColor: TempoPaletteColor = TempoPaletteColor.DEFAULT,
+    priorityLowColor: TempoPaletteColor = TempoPaletteColor.DEFAULT,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> TempoDarkColorScheme
-        else -> TempoLightColorScheme
+    val colorScheme = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val context = LocalContext.current
+        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else {
+        tempoColorScheme(
+            preset = preset,
+            darkTheme = darkTheme,
+            accentColor = accentColor,
+        )
     }
 
-    val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
+    val baseExtendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
+    val extendedColors = baseExtendedColors.copy(
+        priorityHigh = priorityColorOverride(priorityHighColor, darkTheme)
+            ?: baseExtendedColors.priorityHigh,
+        priorityMedium = priorityColorOverride(priorityMediumColor, darkTheme)
+            ?: baseExtendedColors.priorityMedium,
+        priorityLow = priorityColorOverride(priorityLowColor, darkTheme)
+            ?: baseExtendedColors.priorityLow,
+    )
 
     CompositionLocalProvider(LocalTempoExtendedColors provides extendedColors) {
         MaterialTheme(

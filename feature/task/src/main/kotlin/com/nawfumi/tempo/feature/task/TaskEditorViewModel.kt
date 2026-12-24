@@ -7,10 +7,13 @@ import com.nawfumi.tempo.core.common.result.TempoError
 import com.nawfumi.tempo.core.common.result.TempoResult
 import com.nawfumi.tempo.core.common.time.TimeProvider
 import com.nawfumi.tempo.core.domain.usecase.preferences.ObserveUserPreferencesUseCase
+import com.nawfumi.tempo.core.domain.usecase.recurrence.AddRecurringTaskUseCase
+import com.nawfumi.tempo.core.domain.usecase.recurrence.StopRecurringTaskUseCase
 import com.nawfumi.tempo.core.domain.usecase.task.AddTaskUseCase
 import com.nawfumi.tempo.core.domain.usecase.task.GetTaskUseCase
 import com.nawfumi.tempo.core.domain.usecase.task.UpdateTaskUseCase
 import com.nawfumi.tempo.core.domain.validation.TaskValidator
+import com.nawfumi.tempo.core.model.recurrence.RecurrenceKind
 import com.nawfumi.tempo.core.model.task.Task
 import com.nawfumi.tempo.core.navigation.TaskEditorDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -29,19 +32,22 @@ import kotlinx.datetime.LocalDate
 /**
  * Owns the task create/edit form.
  *
- * Creation goes through [AddTaskUseCase]; editing loads the persisted task and
- * passes a copy to [UpdateTaskUseCase] so creation timestamps and completion
- * metadata are preserved. The schedule range always comes from preferences so
- * the hour picker matches the rest of the app.
+ * Creation goes through [AddTaskUseCase] or [AddRecurringTaskUseCase] when a
+ * repeat option is selected. Editing loads the persisted task and passes a copy
+ * to [UpdateTaskUseCase] so creation timestamps, completion metadata and the
+ * recurrence identity are preserved. The schedule range always comes from
+ * preferences so the hour picker matches the rest of the app.
  */
 @HiltViewModel
 class TaskEditorViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val getTask: GetTaskUseCase,
     private val addTask: AddTaskUseCase,
+    private val addRecurringTask: AddRecurringTaskUseCase,
+    private val stopRecurringTask: StopRecurringTaskUseCase,
     private val updateTask: UpdateTaskUseCase,
     observeUserPreferences: ObserveUserPreferencesUseCase,
-    timeProvider: TimeProvider,
+    private val timeProvider: TimeProvider,
 ) : ViewModel() {
 
     private val taskId: String? = savedStateHandle
@@ -104,8 +110,50 @@ class TaskEditorViewModel @Inject constructor(
             }
 
             is TaskEditorUiEvent.HourSlotChanged -> {
-                _uiState.update { it.copy(hourSlot = event.hourSlot, showHourError = false) }
+                _uiState.update {
+                    it.copy(
+                        hourSlot = event.hourSlot,
+                        // An Anytime task has no trigger time, so a reminder
+                        // cannot stay enabled.
+                        reminderOffsetMinutes = if (event.hourSlot == null) {
+                            null
+                        } else {
+                            it.reminderOffsetMinutes
+                        },
+                        showHourError = false,
+                    )
+                }
             }
+
+            is TaskEditorUiEvent.ReminderChanged -> {
+                _uiState.update { it.copy(reminderOffsetMinutes = event.reminderOffsetMinutes) }
+            }
+
+            is TaskEditorUiEvent.RepeatOptionChanged -> {
+                _uiState.update {
+                    it.copy(
+                        repeatOption = event.option,
+                        selectedWeekdays = if (event.option == RepeatOption.SELECTED_DAYS) {
+                            it.selectedWeekdays
+                        } else {
+                            emptySet()
+                        },
+                    )
+                }
+            }
+
+            is TaskEditorUiEvent.WeekdayToggled -> {
+                _uiState.update { state ->
+                    val updated = if (event.day in state.selectedWeekdays) {
+                        state.selectedWeekdays - event.day
+                    } else {
+                        state.selectedWeekdays + event.day
+                    }
+                    state.copy(selectedWeekdays = updated)
+                }
+            }
+
+            TaskEditorUiEvent.StopRecurrence -> stopRecurrence()
 
             TaskEditorUiEvent.Save -> save()
 
@@ -133,6 +181,8 @@ class TaskEditorViewModel @Inject constructor(
                             priority = task.priority,
                             scheduledDate = task.scheduledDate,
                             hourSlot = task.hourSlot,
+                            reminderOffsetMinutes = task.reminderOffsetMinutes,
+                            recurrenceId = task.recurrenceId,
                             isLoading = false,
                             loadError = null,
                         )
@@ -154,6 +204,28 @@ class TaskEditorViewModel @Inject constructor(
         }
     }
 
+    private fun stopRecurrence() {
+        val recurrenceId = _uiState.value.recurrenceId ?: return
+        val existingDate = loadedTask?.scheduledDate
+        // Preserve the occurrence being edited even when it lies in the future:
+        // StopRecurringTaskUseCase tombstones occurrences after `fromDate`, so a
+        // plain `today` floor would delete this very task and make Save fail.
+        val fromDate = maxOf(timeProvider.today(), existingDate ?: timeProvider.today())
+        viewModelScope.launch {
+            when (val result = stopRecurringTask(recurrenceId, fromDate = fromDate)) {
+                is TempoResult.Success -> {
+                    _uiState.update { it.copy(recurrenceId = null) }
+                    loadedTask = loadedTask?.copy(recurrenceId = null)
+                    _effects.send(TaskEditorUiEffect.RecurrenceStopped)
+                }
+
+                is TempoResult.Failure -> _effects.send(
+                    TaskEditorUiEffect.ShowError(result.error),
+                )
+            }
+        }
+    }
+
     private fun save() {
         val state = _uiState.value
         if (state.isSaving || state.isLoading || state.loadError != null) return
@@ -165,6 +237,7 @@ class TaskEditorViewModel @Inject constructor(
         }
 
         val hourSlot = state.hourSlot
+        val reminderOffsetMinutes = if (hourSlot == null) null else state.reminderOffsetMinutes
         // Only validate the hour when it actually changed. An older task may
         // sit outside the current schedule range after the range is narrowed
         // in Settings; editing its title or priority must not be blocked by
@@ -174,6 +247,10 @@ class TaskEditorViewModel @Inject constructor(
             _uiState.update { it.copy(showHourError = true) }
             return
         }
+        TaskValidator.validateReminder(hourSlot, reminderOffsetMinutes)?.let {
+            _uiState.update { it.copy(showReminderError = true) }
+            return
+        }
 
         viewModelScope.launch {
             _uiState.update {
@@ -181,16 +258,47 @@ class TaskEditorViewModel @Inject constructor(
                     isSaving = true,
                     showTitleError = false,
                     showHourError = false,
+                    showReminderError = false,
+                    loadError = null,
                 )
             }
 
             val result = if (taskId == null) {
-                addTask(
-                    title = title,
-                    priority = state.priority,
-                    scheduledDate = state.scheduledDate,
-                    hourSlot = hourSlot,
-                )
+                if (state.repeatOption == RepeatOption.NONE) {
+                    addTask(
+                        title = title,
+                        priority = state.priority,
+                        scheduledDate = state.scheduledDate,
+                        hourSlot = hourSlot,
+                        reminderOffsetMinutes = reminderOffsetMinutes,
+                    )
+                } else {
+                    val kind = when (state.repeatOption) {
+                        RepeatOption.DAILY -> RecurrenceKind.DAILY
+                        RepeatOption.WEEKLY,
+                        RepeatOption.SELECTED_DAYS,
+                        -> RecurrenceKind.WEEKLY
+
+                        RepeatOption.NONE -> error("Handled above")
+                    }
+                    val weekdays = when (state.repeatOption) {
+                        RepeatOption.WEEKLY -> setOf(state.scheduledDate.dayOfWeek)
+                        RepeatOption.SELECTED_DAYS -> state.selectedWeekdays.ifEmpty {
+                            setOf(state.scheduledDate.dayOfWeek)
+                        }
+
+                        else -> emptySet()
+                    }
+                    addRecurringTask(
+                        title = title,
+                        priority = state.priority,
+                        startDate = state.scheduledDate,
+                        hourSlot = hourSlot,
+                        recurrenceKind = kind,
+                        weekdays = weekdays,
+                        reminderOffsetMinutes = reminderOffsetMinutes,
+                    )
+                }
             } else {
                 val existing = loadedTask
                 if (existing == null) {
@@ -202,6 +310,7 @@ class TaskEditorViewModel @Inject constructor(
                             priority = state.priority,
                             scheduledDate = state.scheduledDate,
                             hourSlot = hourSlot,
+                            reminderOffsetMinutes = reminderOffsetMinutes,
                         ),
                     )
                 }
@@ -222,6 +331,8 @@ class TaskEditorViewModel @Inject constructor(
                                 error.field == TaskValidator.TITLE_FIELD,
                             showHourError = error is TempoError.Validation &&
                                 error.field == TaskValidator.HOUR_SLOT_FIELD,
+                            showReminderError = error is TempoError.Validation &&
+                                error.field == TaskValidator.REMINDER_FIELD,
                         )
                     }
                     // Field-level validation is rendered inline; everything

@@ -20,6 +20,13 @@ sealed interface TrackerUiEvent {
     /** Soft-deletes [habit], preserving its historical logs. */
     data class DeleteHabit(val habit: Habit) : TrackerUiEvent
 
+    /** Sets or clears the daily reminder of [habit]. */
+    data class SetReminder(
+        val habit: Habit,
+        val hour: Int?,
+        val minute: Int = 0,
+    ) : TrackerUiEvent
+
     /** Advances the status of [habit] on [date] through the three-state cycle. */
     data class CycleStatus(val habit: Habit, val date: LocalDate) : TrackerUiEvent
 

@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -38,12 +39,6 @@ import com.nawfumi.tempo.feature.progress.ProgressMonth
 import com.nawfumi.tempo.feature.progress.R
 import com.nawfumi.tempo.feature.progress.completionPercent
 import kotlinx.datetime.LocalDate
-
-// ISO weekday order: Monday first, matching kotlinx-datetime's DayOfWeek.
-private val weekdayLetters = listOf("M", "T", "W", "T", "F", "S", "S")
-private val weekdayNames = listOf(
-    "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
-)
 
 /** Today's completion plus the hours left before midnight. */
 @Composable
@@ -188,6 +183,10 @@ fun WeeklySummaryCard(
     today: LocalDate,
     modifier: Modifier = Modifier,
 ) {
+    // ISO weekday order: Monday first, matching kotlinx-datetime's DayOfWeek.
+    val weekdayLetters = stringArrayResource(R.array.progress_weekday_letters)
+    val weekdayNames = stringArrayResource(R.array.progress_weekday_names)
+
     TempoCard(modifier = modifier.fillMaxWidth()) {
         TempoSectionHeader(
             title = stringResource(R.string.progress_week_title),

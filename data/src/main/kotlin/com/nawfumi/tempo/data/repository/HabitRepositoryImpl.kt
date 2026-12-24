@@ -2,6 +2,7 @@ package com.nawfumi.tempo.data.repository
 
 import com.nawfumi.tempo.core.common.dispatchers.DispatcherProvider
 import com.nawfumi.tempo.core.database.dao.HabitDao
+import com.nawfumi.tempo.core.domain.reminder.ReminderSync
 import com.nawfumi.tempo.core.domain.repository.HabitRepository
 import com.nawfumi.tempo.core.model.habit.Habit
 import com.nawfumi.tempo.data.mapper.toDomain
@@ -16,6 +17,7 @@ import kotlinx.datetime.Instant
 /** Room-backed implementation of [HabitRepository]. */
 class HabitRepositoryImpl @Inject constructor(
     private val habitDao: HabitDao,
+    private val reminderSync: ReminderSync,
     private val dispatcherProvider: DispatcherProvider,
 ) : HabitRepository {
 
@@ -28,12 +30,21 @@ class HabitRepositoryImpl @Inject constructor(
         habitDao.getById(id)?.toDomain()
     }
 
-    override suspend fun upsertHabit(habit: Habit) = withContext(dispatcherProvider.io) {
-        habitDao.upsert(habit.toEntity())
+    override suspend fun getHabitsWithReminders(): List<Habit> =
+        withContext(dispatcherProvider.io) {
+            habitDao.getHabitsWithReminders().map { it.toDomain() }
+        }
+
+    override suspend fun upsertHabit(habit: Habit) {
+        withContext(dispatcherProvider.io) {
+            habitDao.upsert(habit.toEntity())
+            reminderSync.syncHabit(habit)
+        }
     }
 
     override suspend fun deleteHabit(id: String, deletedAt: Instant) =
         withContext(dispatcherProvider.io) {
             habitDao.tombstone(id, deletedAt)
+            reminderSync.cancelHabit(id)
         }
 }

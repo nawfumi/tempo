@@ -46,6 +46,24 @@
     <string name="progress_week_range">%1$s – %2$s</string>
     <string name="progress_week_empty">No tasks recorded this week.</string>
     <string name="progress_week_day_description">%1$s. Completed: %2$d. Total: %3$d.</string>
+    <string-array name="progress_weekday_letters">
+        <item>M</item>
+        <item>T</item>
+        <item>W</item>
+        <item>T</item>
+        <item>F</item>
+        <item>S</item>
+        <item>S</item>
+    </string-array>
+    <string-array name="progress_weekday_names">
+        <item>Monday</item>
+        <item>Tuesday</item>
+        <item>Wednesday</item>
+        <item>Thursday</item>
+        <item>Friday</item>
+        <item>Saturday</item>
+        <item>Sunday</item>
+    </string-array>
 
     <string name="progress_hourly_title">By scheduled hour</string>
     <string name="progress_hourly_subtitle">Completion pattern for this month</string>

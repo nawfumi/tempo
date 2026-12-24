@@ -2,6 +2,7 @@ package com.nawfumi.tempo.core.database.converter
 
 import androidx.room.TypeConverter
 import com.nawfumi.tempo.core.model.habit.HabitStatus
+import com.nawfumi.tempo.core.model.recurrence.RecurrenceKind
 import com.nawfumi.tempo.core.model.sync.SyncStatus
 import com.nawfumi.tempo.core.model.task.TaskPriority
 import kotlinx.datetime.Instant
@@ -44,4 +45,11 @@ class Converters {
 
     @TypeConverter
     fun stringToSyncStatus(value: String?): SyncStatus? = value?.let(SyncStatus::valueOf)
+
+    @TypeConverter
+    fun recurrenceKindToString(value: RecurrenceKind?): String? = value?.name
+
+    @TypeConverter
+    fun stringToRecurrenceKind(value: String?): RecurrenceKind? =
+        value?.let(RecurrenceKind::valueOf)
 }

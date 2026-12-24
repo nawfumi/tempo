@@ -38,10 +38,11 @@ interface TimeProvider {
 /** Production implementation backed by the system clock and time zone. */
 class SystemTimeProvider(
     private val clock: Clock = Clock.System,
-    private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    private val timeZone: TimeZone? = null,
 ) : TimeProvider {
 
     override fun now(): Instant = clock.now()
 
-    override fun today(): LocalDate = now().toLocalDateTime(timeZone).date
+    override fun today(): LocalDate =
+        now().toLocalDateTime(timeZone ?: TimeZone.currentSystemDefault()).date
 }

@@ -16,6 +16,9 @@ sealed interface HomeUiEvent {
     /** Reschedules an unfinished [task] to today, keeping its hour slot. */
     data class MoveToToday(val task: Task) : HomeUiEvent
 
+    /** Moves every supplied unfinished task to today, preserving identity. */
+    data class RolloverAll(val tasks: List<Task>) : HomeUiEvent
+
     /** Re-subscribes to the task flows after a loading failure. */
     data object Retry : HomeUiEvent
 }

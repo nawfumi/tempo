@@ -4,9 +4,11 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -14,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,6 +27,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,11 +54,14 @@ import com.nawfumi.tempo.core.designsystem.theme.TempoTheme
 import com.nawfumi.tempo.core.model.habit.Habit
 import com.nawfumi.tempo.core.model.habit.HabitStatus
 import com.nawfumi.tempo.core.ui.format.formatMonthYear
+import com.nawfumi.tempo.core.ui.permission.rememberNotificationPermissionRequest
 import com.nawfumi.tempo.core.ui.preview.ThemePreviews
 import com.nawfumi.tempo.feature.tracker.components.TrackerGrid
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
+
+private const val DEFAULT_REMINDER_HOUR = 9
 
 /**
  * Monthly habit tracker.
@@ -71,10 +79,12 @@ fun TrackerScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
+    val requestNotificationPermission = rememberNotificationPermissionRequest()
 
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var habitToRenameId by rememberSaveable { mutableStateOf<String?>(null) }
     var habitToDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var habitToRemindId by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Resolve the ids against the current list so rotation restores the dialog
     // without holding a non-saveable Habit instance.
@@ -84,10 +94,14 @@ fun TrackerScreen(
     val habitToDelete = habitToDeleteId?.let { id ->
         uiState.habits.firstOrNull { it.id == id }
     }
+    val habitToRemind = habitToRemindId?.let { id ->
+        uiState.habits.firstOrNull { it.id == id }
+    }
 
     val addedMessage = stringResource(R.string.tracker_habit_added)
     val renamedMessage = stringResource(R.string.tracker_habit_renamed)
     val deletedMessage = stringResource(R.string.tracker_habit_deleted)
+    val reminderMessage = stringResource(R.string.tracker_reminder_updated)
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
@@ -102,6 +116,8 @@ fun TrackerScreen(
                     TrackerUiEffect.HabitAdded -> snackbarHostState.showSnackbar(addedMessage)
                     TrackerUiEffect.HabitRenamed -> snackbarHostState.showSnackbar(renamedMessage)
                     TrackerUiEffect.HabitDeleted -> snackbarHostState.showSnackbar(deletedMessage)
+                    TrackerUiEffect.HabitReminderUpdated ->
+                        snackbarHostState.showSnackbar(reminderMessage)
                 }
             }
         }
@@ -114,6 +130,7 @@ fun TrackerScreen(
         onAddHabit = { showAddDialog = true },
         onRenameHabit = { habitToRenameId = it.id },
         onDeleteHabit = { habitToDeleteId = it.id },
+        onEditReminder = { habitToRemindId = it.id },
         modifier = modifier,
     )
 
@@ -156,6 +173,23 @@ fun TrackerScreen(
             dismissLabel = stringResource(R.string.tracker_cancel),
         )
     }
+
+    habitToRemind?.let { habit ->
+        HabitReminderDialog(
+            habit = habit,
+            onConfirm = { hour, minute ->
+                viewModel.onEvent(TrackerUiEvent.SetReminder(habit, hour, minute))
+                // Ask only after the user opts into a reminder, not at launch.
+                requestNotificationPermission()
+                habitToRemindId = null
+            },
+            onRemove = {
+                viewModel.onEvent(TrackerUiEvent.SetReminder(habit, hour = null))
+                habitToRemindId = null
+            },
+            onDismiss = { habitToRemindId = null },
+        )
+    }
 }
 
 @Composable
@@ -166,6 +200,7 @@ private fun TrackerContent(
     onAddHabit: () -> Unit,
     onRenameHabit: (Habit) -> Unit,
     onDeleteHabit: (Habit) -> Unit,
+    onEditReminder: (Habit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val error = uiState.error
@@ -234,6 +269,7 @@ private fun TrackerContent(
                             },
                             onRenameHabit = onRenameHabit,
                             onDeleteHabit = onDeleteHabit,
+                            onEditReminder = onEditReminder,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -318,6 +354,60 @@ private fun HabitNameDialog(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HabitReminderDialog(
+    habit: Habit,
+    onConfirm: (hour: Int, minute: Int) -> Unit,
+    onRemove: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val timeState = rememberTimePickerState(
+        initialHour = habit.reminderHour ?: DEFAULT_REMINDER_HOUR,
+        initialMinute = habit.reminderMinute,
+        is24Hour = true,
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.tracker_reminder_title)) },
+        text = {
+            Column {
+                Text(
+                    text = habit.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(TempoSpacing.sm))
+                TimePicker(state = timeState)
+                Spacer(Modifier.height(TempoSpacing.xs))
+                Text(
+                    text = stringResource(R.string.tracker_reminder_description),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(timeState.hour, timeState.minute) }) {
+                Text(stringResource(R.string.tracker_save))
+            }
+        },
+        dismissButton = {
+            Row {
+                if (habit.hasReminder) {
+                    TextButton(onClick = onRemove) {
+                        Text(stringResource(R.string.tracker_reminder_remove))
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.tracker_cancel))
+                }
+            }
+        },
+    )
+}
+
 @StringRes
 private fun TempoError.messageRes(): Int = when (this) {
     is TempoError.Validation -> R.string.tracker_error_validation
@@ -367,6 +457,7 @@ private fun TrackerContentPreview() {
             onAddHabit = {},
             onRenameHabit = {},
             onDeleteHabit = {},
+            onEditReminder = {},
         )
     }
 }
@@ -388,6 +479,7 @@ private fun TrackerContentEmptyPreview() {
             onAddHabit = {},
             onRenameHabit = {},
             onDeleteHabit = {},
+            onEditReminder = {},
         )
     }
 }

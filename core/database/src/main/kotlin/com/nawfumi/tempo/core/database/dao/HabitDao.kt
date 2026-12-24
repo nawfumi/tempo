@@ -16,6 +16,11 @@ interface HabitDao {
     @Query("SELECT * FROM habits WHERE id = :id AND deleted_at IS NULL LIMIT 1")
     suspend fun getById(id: String): HabitEntity?
 
+    @Query(
+        "SELECT * FROM habits WHERE deleted_at IS NULL AND reminder_hour IS NOT NULL",
+    )
+    suspend fun getHabitsWithReminders(): List<HabitEntity>
+
     @Upsert
     suspend fun upsert(habit: HabitEntity)
 

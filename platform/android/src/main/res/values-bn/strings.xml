@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">আজকের কাজ</string>
+    <string name="widget_description">আজকের কাজের সারসংক্ষেপ ও দ্রুত সম্পন্ন করার সুবিধা।</string>
+    <string name="widget_title">আজ</string>
+    <plurals name="widget_summary">
+        <item quantity="one">%2$dটির মধ্যে %1$dটি সম্পন্ন</item>
+        <item quantity="other">%2$dটির মধ্যে %1$dটি সম্পন্ন</item>
+    </plurals>
+    <string name="widget_empty">আজকের জন্য কোনো কাজ নেই</string>
+    <string name="widget_open">Tempo খুলুন</string>
+    <string name="widget_complete_task">%1$s সম্পন্ন করুন</string>
+    <string name="widget_reopen_task">%1$s আবার খুলুন</string>
+
+    <string name="reminder_channel_name">রিমাইন্ডার</string>
+    <string name="reminder_channel_description">Tempo-তে নির্ধারিত কাজ ও অভ্যাসের রিমাইন্ডার</string>
+    <string name="reminder_task_body">এই কাজের সময় হয়েছে।</string>
+    <string name="reminder_habit_body">এই অভ্যাসের সময় হয়েছে।</string>
+</resources>

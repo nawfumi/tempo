@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -72,7 +73,6 @@ private val CellSize = 40.dp
 private val CellTouchTarget = 48.dp
 
 // ISO weekday order: Monday first, matching kotlinx-datetime's DayOfWeek.
-private val weekdayLetters = listOf("M", "T", "W", "T", "F", "S", "S")
 
 /**
  * Monthly habit grid.
@@ -95,6 +95,7 @@ fun TrackerGrid(
     onCycleStatus: (Habit, LocalDate) -> Unit,
     onRenameHabit: (Habit) -> Unit,
     onDeleteHabit: (Habit) -> Unit,
+    onEditReminder: (Habit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val days = remember(month) { month.days }
@@ -139,6 +140,7 @@ fun TrackerGrid(
                     onCycleStatus = onCycleStatus,
                     onRenameHabit = onRenameHabit,
                     onDeleteHabit = onDeleteHabit,
+                    onEditReminder = onEditReminder,
                     horizontalScroll = horizontalScroll,
                 )
             }
@@ -185,6 +187,7 @@ private fun DayHeaderCell(date: LocalDate, isToday: Boolean) {
     } else {
         formatMediumDate(date)
     }
+    val weekdayLetters = stringArrayResource(R.array.tracker_weekday_letters)
 
     Column(
         modifier = Modifier
@@ -216,6 +219,7 @@ private fun HabitRow(
     onCycleStatus: (Habit, LocalDate) -> Unit,
     onRenameHabit: (Habit) -> Unit,
     onDeleteHabit: (Habit) -> Unit,
+    onEditReminder: (Habit) -> Unit,
     horizontalScroll: ScrollState,
 ) {
     Row(
@@ -241,6 +245,7 @@ private fun HabitRow(
                 habit = habit,
                 onRename = onRenameHabit,
                 onDelete = onDeleteHabit,
+                onEditReminder = onEditReminder,
             )
         }
 
@@ -269,6 +274,7 @@ private fun HabitActionsMenu(
     habit: Habit,
     onRename: (Habit) -> Unit,
     onDelete: (Habit) -> Unit,
+    onEditReminder: (Habit) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -292,6 +298,13 @@ private fun HabitActionsMenu(
                 onClick = {
                     expanded = false
                     onRename(habit)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.tracker_reminder_menu)) },
+                onClick = {
+                    expanded = false
+                    onEditReminder(habit)
                 },
             )
             DropdownMenuItem(

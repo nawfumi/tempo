@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tracker_empty_title">এখনো কোনো অভ্যাস নেই</string>
+    <string name="tracker_empty_message">আপনার যোগ করা অভ্যাস এখানে মাসিক গ্রিডে দেখা যাবে।</string>
+    <string name="tracker_empty_action">অভ্যাস যোগ করুন</string>
+    <string name="tracker_add_habit">অভ্যাস যোগ করুন</string>
+    <string name="tracker_add_dialog_title">নতুন অভ্যাস</string>
+    <string name="tracker_rename_dialog_title">অভ্যাসের নাম বদলান</string>
+    <string name="tracker_habit_name_label">অভ্যাসের নাম</string>
+    <string name="tracker_habit_name_placeholder">যেমন: ২০ পাতা পড়ুন</string>
+    <string name="tracker_save">সংরক্ষণ</string>
+    <string name="tracker_cancel">বাতিল</string>
+    <string name="tracker_rename">নাম বদলান</string>
+    <string name="tracker_delete">মুছুন</string>
+    <string name="tracker_reminder_menu">রিমাইন্ডার</string>
+    <string name="tracker_reminder_title">দৈনিক রিমাইন্ডার</string>
+    <string name="tracker_reminder_description">অভ্যাসটি চালু থাকা অবস্থায় এই সময়ে দিনে একবার Tempo আপনাকে জানাবে।</string>
+    <string name="tracker_reminder_remove">বন্ধ করুন</string>
+    <string name="tracker_reminder_updated">রিমাইন্ডার হালনাগাদ হয়েছে</string>
+    <string name="tracker_habit_actions">%1$s-এর অ্যাকশন</string>
+    <string name="tracker_delete_title">অভ্যাস মুছবেন?</string>
+    <string name="tracker_delete_message">“%1$s” মুছবেন? অভ্যাসটি লুকানো হবে; এর আগের লগ সংরক্ষিত থাকবে।</string>
+    <string name="tracker_habit_added">অভ্যাস যোগ হয়েছে</string>
+    <string name="tracker_habit_renamed">অভ্যাসের নাম বদলানো হয়েছে</string>
+    <string name="tracker_habit_deleted">অভ্যাস মুছে ফেলা হয়েছে</string>
+    <string name="tracker_previous_month">আগের মাস</string>
+    <string name="tracker_next_month">পরের মাস</string>
+    <string name="tracker_loading">আপনার অভ্যাস লোড হচ্ছে…</string>
+    <string name="tracker_error_title">আপনার অভ্যাস লোড করা যায়নি</string>
+    <string name="tracker_error_validation">অভ্যাসের নাম যাচাই করে আবার চেষ্টা করুন।</string>
+    <string name="tracker_error_not_found">ওই অভ্যাসটি আর নেই।</string>
+    <string name="tracker_error_storage">সংরক্ষণের সময় কিছু ভুল হয়েছে। আবার চেষ্টা করুন।</string>
+    <string name="tracker_retry">আবার চেষ্টা করুন</string>
+    <string name="tracker_status_none">ট্র্যাক করা হয়নি</string>
+    <string name="tracker_status_completed">সম্পন্ন</string>
+    <string name="tracker_status_missed">মিস</string>
+    <string name="tracker_cell_description">%1$s, %2$s: %3$s</string>
+    <string name="tracker_cell_action">অভ্যাসের অবস্থা বদলান</string>
+    <string name="tracker_day_today">আজ, %1$s</string>
+    <string-array name="tracker_weekday_letters">
+        <item>সো</item>
+        <item>ম</item>
+        <item>বু</item>
+        <item>বৃ</item>
+        <item>শু</item>
+        <item>শ</item>
+        <item>র</item>
+    </string-array>
+</resources>

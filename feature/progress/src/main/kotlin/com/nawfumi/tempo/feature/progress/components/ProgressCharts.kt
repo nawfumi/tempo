@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,9 +23,13 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.nawfumi.tempo.core.designsystem.component.TempoCard
 import com.nawfumi.tempo.core.designsystem.component.TempoSectionHeader
@@ -36,6 +41,8 @@ import com.nawfumi.tempo.feature.progress.R
 import com.nawfumi.tempo.feature.progress.completionPercent
 
 private val ChartHeight = 140.dp
+private val ChartHorizontalInset = 4.dp
+private val ChartVerticalInset = 8.dp
 
 /** Daily activity chart with the surrounding card, empty state and semantics. */
 @Composable
@@ -226,21 +233,40 @@ fun CompletionTrendCard(
 /**
  * Y-axis labels for the trend chart.
  *
- * The chart draws grid lines at 0%, 50% and 100% inset by 8dp, which matches
- * the vertical centers of these three labels in a [ChartHeight] column.
+ * The labels are measured and drawn against the same insets as the chart grid,
+ * so they stay centred on the 0/50/100% lines at every font scale instead of
+ * drifting when the label height changes.
  */
 @Composable
 private fun PercentageAxisLabels(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.height(ChartHeight),
-        verticalArrangement = Arrangement.SpaceBetween,
-        horizontalAlignment = Alignment.End,
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val style = MaterialTheme.typography.labelSmall.copy(
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    val labels = listOf(100, 50, 0).map { stringResource(R.string.progress_percent, it) }
+    val layouts = remember(labels, style, density) {
+        labels.map { label -> textMeasurer.measure(AnnotatedString(label), style) }
+    }
+    val labelWidth = with(density) { layouts.maxOf { it.size.width }.toDp() }
+
+    Canvas(
+        modifier = modifier
+            .width(labelWidth)
+            .height(ChartHeight),
     ) {
-        listOf(100, 50, 0).forEach { percent ->
-            Text(
-                text = stringResource(R.string.progress_percent, percent),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        val verticalInset = ChartVerticalInset.toPx()
+        val chartHeight = size.height - verticalInset * 2
+
+        layouts.forEachIndexed { index, layout ->
+            val fraction = 1f - index / 2f
+            val y = verticalInset + chartHeight * (1f - fraction)
+            drawText(
+                textLayoutResult = layout,
+                topLeft = Offset(
+                    x = size.width - layout.size.width,
+                    y = y - layout.size.height / 2f,
+                ),
             )
         }
     }
@@ -260,8 +286,8 @@ private fun CompletionTrendChart(
             .fillMaxWidth()
             .height(ChartHeight),
     ) {
-        val horizontalInset = 4.dp.toPx()
-        val verticalInset = 8.dp.toPx()
+        val horizontalInset = ChartHorizontalInset.toPx()
+        val verticalInset = ChartVerticalInset.toPx()
         val chartWidth = size.width - horizontalInset * 2
         val chartHeight = size.height - verticalInset * 2
         val daySpan = (days.size - 1).coerceAtLeast(1)

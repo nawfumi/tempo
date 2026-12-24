@@ -15,4 +15,7 @@ sealed interface TrackerUiEffect {
 
     /** Confirms that a habit was deleted. */
     data object HabitDeleted : TrackerUiEffect
+
+    /** Confirms that a habit reminder was changed. */
+    data object HabitReminderUpdated : TrackerUiEffect
 }

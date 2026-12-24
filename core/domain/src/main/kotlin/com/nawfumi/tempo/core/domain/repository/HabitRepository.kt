@@ -12,6 +12,9 @@ interface HabitRepository {
     /** Returns the habit or `null` when it does not exist or is a tombstone. */
     suspend fun getHabit(id: String): Habit?
 
+    /** Active habits that have a daily reminder configured. */
+    suspend fun getHabitsWithReminders(): List<Habit>
+
     /** Inserts or replaces a habit. */
     suspend fun upsertHabit(habit: Habit)
 

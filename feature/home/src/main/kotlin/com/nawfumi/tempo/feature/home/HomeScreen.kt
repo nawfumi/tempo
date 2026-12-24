@@ -7,13 +7,18 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -23,18 +28,26 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nawfumi.tempo.core.common.result.TempoError
 import com.nawfumi.tempo.core.designsystem.component.TempoCard
+import com.nawfumi.tempo.core.designsystem.component.TempoButton
+import com.nawfumi.tempo.core.designsystem.component.TempoButtonVariant
 import com.nawfumi.tempo.core.designsystem.component.TempoEmptyState
 import com.nawfumi.tempo.core.designsystem.component.TempoErrorState
 import com.nawfumi.tempo.core.designsystem.component.TempoLoadingIndicator
@@ -47,6 +60,7 @@ import com.nawfumi.tempo.core.model.task.TaskPriority
 import com.nawfumi.tempo.core.ui.format.formatMediumDate
 import com.nawfumi.tempo.core.ui.preview.ThemePreviews
 import com.nawfumi.tempo.feature.home.components.DailyProgressCard
+import com.nawfumi.tempo.feature.home.components.PrayerTimesCard
 import com.nawfumi.tempo.feature.home.components.TaskItem
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Instant
@@ -69,6 +83,8 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
+
+    var showRolloverPreview by rememberSaveable { mutableStateOf(false) }
 
     val deletedMessage = stringResource(R.string.home_task_deleted)
     val restoredMessage = stringResource(R.string.home_task_restored)
@@ -106,6 +122,16 @@ fun HomeScreen(
                     HomeUiEffect.TaskMovedToToday -> {
                         snackbarHostState.showSnackbar(movedMessage)
                     }
+
+                    is HomeUiEffect.TasksRolledOver -> {
+                        snackbarHostState.showSnackbar(
+                            message = resources.getQuantityString(
+                                R.plurals.home_rollover_completed,
+                                effect.count,
+                                effect.count,
+                            ),
+                        )
+                    }
                 }
             }
         }
@@ -117,8 +143,22 @@ fun HomeScreen(
         onEvent = viewModel::onEvent,
         onAddTask = onAddTask,
         onEditTask = onEditTask,
+        onRolloverRequested = {
+            if (uiState.unfinishedTasks.isNotEmpty()) showRolloverPreview = true
+        },
         modifier = modifier,
     )
+
+    if (showRolloverPreview) {
+        RolloverPreviewDialog(
+            tasks = uiState.unfinishedTasks,
+            onConfirm = {
+                viewModel.onEvent(HomeUiEvent.RolloverAll(uiState.unfinishedTasks))
+                showRolloverPreview = false
+            },
+            onDismiss = { showRolloverPreview = false },
+        )
+    }
 }
 
 @Composable
@@ -128,6 +168,7 @@ private fun HomeContent(
     onEvent: (HomeUiEvent) -> Unit,
     onAddTask: () -> Unit,
     onEditTask: (String) -> Unit,
+    onRolloverRequested: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val error = uiState.error
@@ -178,6 +219,7 @@ private fun HomeContent(
                     uiState = uiState,
                     onEvent = onEvent,
                     onEditTask = onEditTask,
+                    onRolloverRequested = onRolloverRequested,
                     modifier = Modifier.padding(innerPadding),
                 )
             }
@@ -190,6 +232,7 @@ private fun HomeList(
     uiState: HomeUiState,
     onEvent: (HomeUiEvent) -> Unit,
     onEditTask: (String) -> Unit,
+    onRolloverRequested: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -220,6 +263,12 @@ private fun HomeList(
         uiState.progress?.let { progress ->
             item {
                 DailyProgressCard(progress = progress)
+            }
+        }
+
+        uiState.prayerTimes?.let { prayerTimes ->
+            item {
+                PrayerTimesCard(prayerTimes = prayerTimes)
             }
         }
 
@@ -260,6 +309,14 @@ private fun HomeList(
                     subtitle = stringResource(R.string.home_section_unfinished_subtitle),
                 )
             }
+            item {
+                TempoButton(
+                    text = stringResource(R.string.home_rollover_all),
+                    onClick = onRolloverRequested,
+                    variant = TempoButtonVariant.Text,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             items(items = uiState.unfinishedTasks, key = { "unfinished-${it.id}" }) { task ->
                 TaskItem(
                     task = task,
@@ -271,6 +328,55 @@ private fun HomeList(
             }
         }
     }
+}
+
+@Composable
+private fun RolloverPreviewDialog(
+    tasks: List<Task>,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.home_rollover_title)) },
+        text = {
+            Column {
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.home_rollover_message,
+                        tasks.size,
+                        tasks.size,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(TempoSpacing.sm))
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 240.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    tasks.forEach { task ->
+                        Text(
+                            text = "• ${task.title}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(vertical = TempoSpacing.xxs),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.home_rollover_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.home_rollover_cancel))
+            }
+        },
+    )
 }
 
 @StringRes
@@ -331,6 +437,7 @@ private fun HomeContentPreview() {
             onEvent = {},
             onAddTask = {},
             onEditTask = {},
+            onRolloverRequested = {},
         )
     }
 }
@@ -348,6 +455,7 @@ private fun HomeContentEmptyPreview() {
             onEvent = {},
             onAddTask = {},
             onEditTask = {},
+            onRolloverRequested = {},
         )
     }
 }

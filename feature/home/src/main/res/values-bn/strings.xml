@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_today_label">আজ</string>
+    <string name="home_progress_title">দৈনিক অগ্রগতি</string>
+    <string name="home_progress_empty">আপনার দিনের হিসাব শুরু করতে একটি কাজ যোগ করুন।</string>
+    <plurals name="home_progress_summary">
+        <item quantity="one">%2$dটির মধ্যে %1$dটি কাজ সম্পন্ন</item>
+        <item quantity="other">%2$dটির মধ্যে %1$dটি কাজ সম্পন্ন</item>
+    </plurals>
+    <string name="home_progress_percent">%1$d%%</string>
+    <string name="home_section_today">আজকের কাজ</string>
+    <string name="home_section_unfinished">অসমাপ্ত</string>
+    <string name="home_section_unfinished_subtitle">আগের দিনগুলো থেকে</string>
+    <string name="home_empty_all_title">আজকের দিন খালি</string>
+    <string name="home_empty_all_message">শুরু করতে আপনার প্রথম কাজ তৈরি করুন।</string>
+    <string name="home_empty_today_title">আজকের জন্য কোনো কাজ নেই</string>
+    <string name="home_empty_today_message">দিন পরিকল্পনা করতে একটি কাজ তৈরি করুন।</string>
+    <string name="home_add_task">কাজ যোগ করুন</string>
+    <string name="home_priority_high">উচ্চ</string>
+    <string name="home_priority_medium">মধ্যম</string>
+    <string name="home_priority_low">নিম্ন</string>
+    <string name="home_task_original_date">মূলত %1$s</string>
+    <string name="home_task_actions">কাজের অ্যাকশন</string>
+    <string name="home_task_toggle_completion">%1$s-এর সম্পন্ন অবস্থা বদলান</string>
+    <string name="home_task_edit">সম্পাদনা</string>
+    <string name="home_task_delete">মুছুন</string>
+    <string name="home_task_move_to_today">আজে সরান</string>
+    <string name="home_task_deleted">কাজ মুছে ফেলা হয়েছে</string>
+    <string name="home_task_restored">কাজ পুনরুদ্ধার হয়েছে</string>
+    <string name="home_task_moved">কাজ আজে সরানো হয়েছে</string>
+    <string name="home_rollover_all">সবগুলো আজে সরান</string>
+    <string name="home_rollover_title">অসমাপ্ত কাজগুলো সরাবেন?</string>
+    <plurals name="home_rollover_message">
+        <item quantity="one">%1$dটি অসমাপ্ত কাজ আজে সরবে। এর মূল তারিখ সংরক্ষিত থাকবে।</item>
+        <item quantity="other">%1$dটি অসমাপ্ত কাজ আজে সরবে। এগুলোর মূল তারিখ সংরক্ষিত থাকবে।</item>
+    </plurals>
+    <string name="home_rollover_confirm">সরান</string>
+    <string name="home_rollover_cancel">বাতিল</string>
+    <plurals name="home_rollover_completed">
+        <item quantity="one">%1$dটি কাজ আজে সরানো হয়েছে</item>
+        <item quantity="other">%1$dটি কাজ আজে সরানো হয়েছে</item>
+    </plurals>
+    <string name="home_undo">ফিরিয়ে আনুন</string>
+    <string name="home_retry">আবার চেষ্টা করুন</string>
+    <string name="home_error_title">আপনার কাজগুলো লোড করা যায়নি</string>
+    <string name="home_error_validation">কাজের তথ্য যাচাই করে আবার চেষ্টা করুন।</string>
+    <string name="home_error_not_found">ওই কাজটি আর নেই।</string>
+    <string name="home_error_storage">সংরক্ষণের সময় কিছু ভুল হয়েছে। আবার চেষ্টা করুন।</string>
+    <string name="home_loading">আপনার দিন লোড হচ্ছে…</string>
+    <string name="home_prayer_title">নামাজের সময়</string>
+    <string name="home_prayer_fajr">ফজর</string>
+    <string name="home_prayer_sunrise">সূর্যোদয়</string>
+    <string name="home_prayer_dhuhr">যোহর</string>
+    <string name="home_prayer_asr">আসর</string>
+    <string name="home_prayer_maghrib">মাগরিব</string>
+    <string name="home_prayer_isha">ইশা</string>
+</resources>

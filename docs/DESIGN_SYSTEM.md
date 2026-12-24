@@ -16,6 +16,11 @@ iconography. Avoid a heavy dashboard feel.
 fun TempoTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
+    preset: TempoThemePreset = TempoThemePreset.TEMPO,
+    accentColor: TempoPaletteColor = TempoPaletteColor.DEFAULT,
+    priorityHighColor: TempoPaletteColor = TempoPaletteColor.DEFAULT,
+    priorityMediumColor: TempoPaletteColor = TempoPaletteColor.DEFAULT,
+    priorityLowColor: TempoPaletteColor = TempoPaletteColor.DEFAULT,
     content: @Composable () -> Unit,
 )
 ```
@@ -24,6 +29,11 @@ fun TempoTheme(
 - Dynamic color is **off by default** so semantic priority colors and the brand
   palette stay consistent. It can be enabled per-call when a user preference
   exists.
+- `TempoThemePreset` provides built-in palettes (`TEMPO`, `OCEAN`, `FOREST`,
+  `SUNSET`, `VIOLET`); `TempoPaletteColor` overrides the accent or task priority
+  colors, with `DEFAULT` preserving the preset/semantic color.
+- The app passes the persisted user choices from `MainActivity`; features only
+  read `MaterialTheme.colorScheme` and `MaterialTheme.tempoColors`.
 - Use `MaterialTheme.colorScheme` for UI roles and `MaterialTheme.tempoColors`
   for semantic colors.
 
@@ -37,6 +47,7 @@ core/designsystem/src/main/kotlin/com/nawfumi/tempo/core/designsystem/
 │   ├── Type.kt           typography scale
 │   ├── Shape.kt          corner radii
 │   ├── Spacing.kt        4dp spacing tokens
+│   ├── ThemePresets.kt   preset palettes, accent and priority overrides
 │   └── TempoTheme.kt     theme composable
 └── component/
     ├── TempoButton.kt

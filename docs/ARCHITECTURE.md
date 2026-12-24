@@ -6,7 +6,9 @@ Phase 1 established the module boundaries, dependency injection, design system
 and navigation shell. Phase 2 added the domain model, repository contracts, use
 cases and the Room/DataStore persistence implementations. Phases 3–6 delivered
 the Home dashboard, task editor, monthly tracker, hourly schedule and progress
-analytics.
+analytics. Phase 7 added reminders, recurring tasks, rollover and the home-screen
+widget. Phase 8 is deferred for now; Phase 9 added personalization, English and
+Bangla localization, locale-aware formatting and optional offline prayer times.
 
 ## Goals
 
@@ -39,7 +41,7 @@ The dependency direction is:
   ├── :data       ──► :core:domain, :core:model, :core:common,
   │                   :core:database
   ├── :core:datastore ──► :core:domain, :core:model, :core:common
-  └── :platform:android ──► :core:domain, :core:common
+  └── :platform:android ──► :core:domain, :core:model, :core:common
 
 :core:domain ──► :core:model, :core:common
 :core:database ──► :core:model, :core:common
@@ -79,31 +81,39 @@ Business code injects these abstractions instead of touching `Dispatchers`,
 ### `:core:model`
 
 Platform-independent domain entities and enums: `Task`, `TaskPriority`, `Habit`,
-`HabitLog`, `HabitStatus`, `SyncStatus`, `SyncResult`, `DailyProgress`,
-`MonthlyProgress`, `MonthlyAnalytics`, `WeeklySummary`, `HourlyProgress`,
-`HabitCompletion`, `ThemeMode`, `UserPreferences`.
+`HabitLog`, `HabitStatus`, `Reminder`, `ReminderKind`, `RecurringTask`,
+`RecurrenceKind`, `SyncStatus`, `SyncResult`, `DailyProgress`, `MonthlyProgress`,
+`MonthlyAnalytics`, `WeeklySummary`, `HourlyProgress`, `HabitCompletion`, `ThemeMode`, `ThemePreset`, `ColorChoice`,
+`PrayerCalculationMethod`, `PrayerLocation`, `PrayerTimes`, `PrayerName` and
+`UserPreferences`.
 
 ### `:core:domain`
 
 Repository contracts (`TaskRepository`, `HabitRepository`,
-`HabitLogRepository`, `PreferencesRepository`, `SyncRepository`), validators and
-use cases. Analytics use cases aggregate observed tasks and habit logs; their
-rules are documented in [ANALYTICS.md](ANALYTICS.md). No Android, Compose, Room or
-Hilt types. Constructor injection of `DispatcherProvider`, `TimeProvider` and
+`HabitLogRepository`, `RecurringTaskRepository`, `PreferencesRepository`,
+`SyncRepository`), validators and use cases. `ReminderScheduler` is the platform
+contract for alarms, while `ReminderPlanner` and `ReminderSync` own the time
+rules and keep persisted records in sync with scheduled notifications.
+`TaskWidgetUpdater` requests widget refreshes without exposing Android types.
+Analytics use cases aggregate observed tasks and habit logs; their rules are
+documented in [ANALYTICS.md](ANALYTICS.md). No Android, Compose, Room or Hilt
+types. Constructor injection of `DispatcherProvider`, `TimeProvider` and
 `IdProvider` is allowed. Use cases return `TempoResult` rather than throwing.
 
 ### `:core:database`
 
-Room database (`TempoDatabase`, version 1), entities, DAOs, type converters and
+Room database (`TempoDatabase`, version 2), entities, DAOs, type converters and
 the migration registry. `DatabaseModule` provides the database and DAOs to
 Hilt. Room types must never leak into `:core:domain` or features. See
 [DATABASE.md](DATABASE.md).
 
 ### `:core:datastore`
 
-`PreferencesRepositoryImpl`: DataStore-backed user preferences (theme, dynamic
-color, auto-sync, notifications, schedule hours). `DataStoreModule` provides the
-preferences `DataStore` to Hilt.
+`PreferencesRepositoryImpl`: DataStore-backed user preferences (theme mode,
+preset, optional accent and priority colors, dynamic color, auto-sync,
+notifications, schedule hours, optional prayer settings and cached prayer times
+with coordinates). `DataStoreModule` provides the preferences `DataStore` to
+Hilt.
 
 ### `:core:designsystem`
 
@@ -114,7 +124,10 @@ colors. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 ### `:core:ui`
 
 Shared presentation utilities that are not visual tokens: preview annotations
-(`@ThemePreviews`, `@DevicePreviews`) and, later, shared UI helpers.
+(`@ThemePreviews`, `@DevicePreviews`), locale-aware date/time formatting
+following the device locale and 12/24-hour setting, and runtime permission
+helpers (notifications, plus location requested by Settings through its own
+launcher).
 
 ### `:core:navigation`
 
@@ -149,8 +162,12 @@ behind the repository boundary.
 
 ### `:platform:android`
 
-Android-only integrations behind interfaces (Phase 5+): notifications,
-WorkManager, Google authentication, Drive access, backup file access.
+Android-only integrations behind interfaces: AlarmManager-based reminders and
+notification channels, WorkManager maintenance, the RemoteViews home-screen
+widget, approximate location lookup for offline prayer times, Google
+authentication, Drive access and backup file access. `AndroidLocationProvider`
+implements `LocationProvider` and returns `null` cleanly when permission or
+location services are unavailable.
 
 ### `build-logic`
 
@@ -242,6 +259,15 @@ Screen ──events──► ViewModel ──► UseCase ──► Repository �
 | Hilt modules live with their layer | `:core:database` owns `DatabaseModule` and `:core:datastore` owns `DataStoreModule`, so `:app` does not depend on Room or DataStore directly; repository bindings stay in `:app`. |
 | Schedule range from preferences | Hour-slot validation uses the user's configured range, not a hardcoded 6..23. |
 | Room 2.8.5 + DataStore 1.3.0 | Current stable releases compatible with AGP 9 / compileSdk 37. |
+| AlarmManager one-shot reminders | `setAndAllowWhileIdle` provides close timing without the exact-alarm permission; habits reschedule themselves after firing. |
+| WorkManager for maintenance | Daily recurrence materialization and reminder rebuilding are deferrable; unique periodic/immediate work prevents duplicate workers. |
+| Recurrence definition + 14-day horizon | Keeps the definition table bounded while still showing upcoming occurrences promptly. |
+| Duplicate protection in the database | A unique `(recurrence_id, recurrence_date)` index plus `insertTaskIfAbsent` makes materialization idempotent even if workers overlap. |
+| Reminder sync inside repositories | Every task/habit mutation immediately updates its alarm without features coordinating reminders manually; failures never fail the write. |
+| Idempotent, reload-based rollover | The use case reloads tasks before moving them so stale previews cannot overwrite newer edits, and `originalDate` preserves history. |
+| RemoteViews widget | Works on the minimum supported API without adding Glance or another UI stack; refresh requests flow through a domain contract. |
+| On-device prayer calculation | The optional feature needs no network; only an approximate location is requested on demand, and the last coordinates/times are cached locally. |
+| English + Bangla resources with locale formatting | Every screen module owns its strings and `values-bn` translations; formatting uses platform locale patterns and the device 12/24-hour setting instead of hardcoded patterns. |
 
 ## Deferred / open questions
 

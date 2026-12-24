@@ -10,6 +10,7 @@ import com.nawfumi.tempo.core.domain.usecase.habit.DeleteHabitUseCase
 import com.nawfumi.tempo.core.domain.usecase.habit.ObserveHabitsUseCase
 import com.nawfumi.tempo.core.domain.usecase.habit.ObserveMonthlyHabitLogsUseCase
 import com.nawfumi.tempo.core.domain.usecase.habit.RenameHabitUseCase
+import com.nawfumi.tempo.core.domain.usecase.habit.SetHabitReminderUseCase
 import com.nawfumi.tempo.core.domain.usecase.habit.UpdateHabitStatusUseCase
 import com.nawfumi.tempo.core.model.habit.Habit
 import com.nawfumi.tempo.core.model.habit.HabitStatus
@@ -48,11 +49,13 @@ class TrackerViewModel @Inject constructor(
     private val renameHabit: RenameHabitUseCase,
     private val deleteHabit: DeleteHabitUseCase,
     private val updateHabitStatus: UpdateHabitStatusUseCase,
+    private val setHabitReminder: SetHabitReminderUseCase,
     timeProvider: TimeProvider,
 ) : ViewModel() {
 
-    // The tracker is scoped to the day it was opened on. A day rollover while
-    // the app stays open is handled in a later phase together with reminders.
+    // The tracker keeps the date it opened on for its future-day guard.
+    // Home and Progress follow a live date; the tracker can adopt the same
+    // ticker in a later refinement without changing persistence.
     private val today = timeProvider.today()
     private val currentMonth = TrackerMonth.from(today)
     private val selectedMonth = MutableStateFlow(currentMonth)
@@ -112,6 +115,7 @@ class TrackerViewModel @Inject constructor(
             is TrackerUiEvent.AddHabit -> add(event.name)
             is TrackerUiEvent.RenameHabit -> rename(event.habit, event.name)
             is TrackerUiEvent.DeleteHabit -> delete(event.habit)
+            is TrackerUiEvent.SetReminder -> setReminder(event.habit, event.hour, event.minute)
             is TrackerUiEvent.CycleStatus -> cycleStatus(event.habit, event.date)
             TrackerUiEvent.Retry -> refreshTrigger.update { it + 1 }
         }
@@ -144,6 +148,15 @@ class TrackerViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = deleteHabit(habit.id)) {
                 is TempoResult.Success -> _effects.send(TrackerUiEffect.HabitDeleted)
+                is TempoResult.Failure -> _effects.send(TrackerUiEffect.ShowError(result.error))
+            }
+        }
+    }
+
+    private fun setReminder(habit: Habit, hour: Int?, minute: Int) {
+        viewModelScope.launch {
+            when (val result = setHabitReminder(habit.id, hour, minute)) {
+                is TempoResult.Success -> _effects.send(TrackerUiEffect.HabitReminderUpdated)
                 is TempoResult.Failure -> _effects.send(TrackerUiEffect.ShowError(result.error))
             }
         }
