@@ -13,6 +13,8 @@ data class PrayerTimes(
     val date: LocalDate,
     val method: PrayerCalculationMethod,
     val location: PrayerLocation,
+    /** UTC offset in seconds used when the times were calculated. */
+    val utcOffsetSeconds: Int,
     val fajr: LocalTime,
     val sunrise: LocalTime,
     val dhuhr: LocalTime,

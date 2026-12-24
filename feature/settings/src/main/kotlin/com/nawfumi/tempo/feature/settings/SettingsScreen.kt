@@ -2,12 +2,14 @@ package com.nawfumi.tempo.feature.settings
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,6 +32,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -44,7 +49,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -73,6 +80,7 @@ import com.nawfumi.tempo.core.model.task.TaskPriority
 import com.nawfumi.tempo.core.ui.format.formatHourSlot
 import com.nawfumi.tempo.core.ui.format.formatTimeOfDay
 import com.nawfumi.tempo.core.ui.permission.rememberNotificationPermissionRequest
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalTime
 
 /** Settings screen covering appearance, schedule, notifications and prayer times. */
@@ -99,13 +107,15 @@ fun SettingsScreen(
 
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
-            val messages = currentMessages.value
-            val message = when (effect) {
-                SettingsUiEffect.LocationUnavailable -> messages.locationUnavailable
-                SettingsUiEffect.LocationPermissionDenied -> messages.locationPermissionDenied
-                SettingsUiEffect.SettingsSaveFailed -> messages.saveFailed
+            launch {
+                val messages = currentMessages.value
+                val message = when (effect) {
+                    SettingsUiEffect.LocationUnavailable -> messages.locationUnavailable
+                    SettingsUiEffect.LocationPermissionDenied -> messages.locationPermissionDenied
+                    SettingsUiEffect.SettingsSaveFailed -> messages.saveFailed
+                }
+                snackbarHostState.showSnackbar(message)
             }
-            snackbarHostState.showSnackbar(message)
         }
     }
 
@@ -190,7 +200,11 @@ private fun SettingsContent(
     }
 
     val preferences = state.preferences
-    val darkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val darkTheme = when (preferences.themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -236,6 +250,8 @@ private fun AppearanceSection(
     onAccentColorChanged: (ColorChoice) -> Unit,
     onPriorityColorChanged: (TaskPriority, ColorChoice) -> Unit,
 ) {
+    val dynamicColorActive =
+        preferences.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     SettingsCard(
         title = stringResource(R.string.settings_section_appearance),
     ) {
@@ -257,6 +273,7 @@ private fun AppearanceSection(
         ChoiceRow(
             options = ThemePreset.entries,
             selected = preferences.themePreset,
+            enabled = !dynamicColorActive,
             label = { preset ->
                 when (preset) {
                     ThemePreset.TEMPO -> stringResource(R.string.settings_preset_tempo)
@@ -275,11 +292,19 @@ private fun AppearanceSection(
             checked = preferences.dynamicColor,
             onCheckedChange = onDynamicColorChanged,
         )
+        if (dynamicColorActive) {
+            Text(
+                text = stringResource(R.string.settings_dynamic_color_overrides),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         SettingsLabel(stringResource(R.string.settings_accent_color))
         ColorChoiceRow(
             selected = preferences.accentColor,
             darkTheme = darkTheme,
+            enabled = !dynamicColorActive,
             onSelect = onAccentColorChanged,
         )
 
@@ -540,6 +565,7 @@ private fun SwitchRow(
 private fun <T> ChoiceRow(
     options: List<T>,
     selected: T,
+    enabled: Boolean = true,
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
 ) {
@@ -553,6 +579,7 @@ private fun <T> ChoiceRow(
             FilterChip(
                 selected = option == selected,
                 onClick = { onSelect(option) },
+                enabled = enabled,
                 label = { Text(text = label(option)) },
             )
         }
@@ -563,6 +590,7 @@ private fun <T> ChoiceRow(
 private fun ColorChoiceRow(
     selected: ColorChoice,
     darkTheme: Boolean,
+    enabled: Boolean = true,
     onSelect: (ColorChoice) -> Unit,
 ) {
     Row(
@@ -576,6 +604,7 @@ private fun ColorChoiceRow(
                 color = color,
                 selected = color == selected,
                 darkTheme = darkTheme,
+                enabled = enabled,
                 onClick = { onSelect(color) },
             )
         }
@@ -618,6 +647,7 @@ private fun ColorSwatch(
     color: ColorChoice,
     selected: Boolean,
     darkTheme: Boolean,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val label = when (color) {
@@ -642,20 +672,47 @@ private fun ColorSwatch(
     }
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(48.dp)
             .clip(CircleShape)
-            .background(swatchColor)
-            .border(
-                width = if (selected) 3.dp else 1.dp,
-                color = borderColor,
-                shape = CircleShape,
+            .clickable(
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick,
             )
-            .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics {
                 contentDescription = label
                 this.selected = selected
             },
-    )
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .alpha(if (enabled) 1f else DISABLED_ALPHA)
+                .clip(CircleShape)
+                .background(swatchColor)
+                .border(
+                    width = if (selected) 3.dp else 1.dp,
+                    color = borderColor,
+                    shape = CircleShape,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) {
+                val checkTint = if (swatchColor.luminance() > 0.5f) {
+                    Color.Black
+                } else {
+                    Color.White
+                }
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = checkTint,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -738,6 +795,8 @@ private fun <T> ChoiceDropdown(
         }
     }
 }
+
+private const val DISABLED_ALPHA = 0.38f
 
 private data class SnackbarMessages(
     val locationUnavailable: String,

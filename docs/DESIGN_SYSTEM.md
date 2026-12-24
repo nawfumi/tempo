@@ -29,6 +29,8 @@ fun TempoTheme(
 - Dynamic color is **off by default** so semantic priority colors and the brand
   palette stay consistent. It can be enabled per-call when a user preference
   exists.
+- When dynamic color is active on Android 12+, it replaces the preset and accent
+  color scheme; Settings states this explicitly and disables those controls.
 - `TempoThemePreset` provides built-in palettes (`TEMPO`, `OCEAN`, `FOREST`,
   `SUNSET`, `VIOLET`); `TempoPaletteColor` overrides the accent or task priority
   colors, with `DEFAULT` preserving the preset/semantic color.

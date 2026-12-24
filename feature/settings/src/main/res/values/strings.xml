@@ -14,6 +14,7 @@
     <string name="settings_preset_violet">Violet</string>
     <string name="settings_dynamic_color">Dynamic color</string>
     <string name="settings_dynamic_color_description">Use colors from your wallpaper on Android 12 and later.</string>
+    <string name="settings_dynamic_color_overrides">Dynamic color is on, so it overrides the theme preset and accent color on Android 12 and later.</string>
     <string name="settings_accent_color">Accent color</string>
     <string name="settings_color_default">Default</string>
     <string name="settings_color_green">Green</string>

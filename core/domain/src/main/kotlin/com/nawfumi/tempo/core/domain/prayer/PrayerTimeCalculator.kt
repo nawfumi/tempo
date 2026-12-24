@@ -43,7 +43,8 @@ class PrayerTimeCalculator @Inject constructor() {
         val declination = sunDeclination(julianDay)
         val equationOfTime = equationOfTime(julianDay)
         val noon = fixHour(12.0 - equationOfTime)
-        val localOffsetHours = zoneOffsetHours(date, timeZone) - longitude / 15.0
+        val offsetSeconds = zoneOffsetSeconds(date, timeZone)
+        val localOffsetHours = offsetSeconds / SECONDS_PER_HOUR - longitude / 15.0
 
         fun adjusted(hours: Double): LocalTime {
             val totalMinutes = (hours * 60.0).roundToInt()
@@ -88,6 +89,7 @@ class PrayerTimeCalculator @Inject constructor() {
             date = date,
             method = method,
             location = location,
+            utcOffsetSeconds = offsetSeconds,
             fajr = adjusted(fajrSolar + localOffsetHours),
             sunrise = adjusted((sunriseSolar ?: noon) + localOffsetHours),
             dhuhr = adjusted(noon + localOffsetHours),
@@ -147,9 +149,9 @@ class PrayerTimeCalculator @Inject constructor() {
         return meanLongitude / 15.0 - fixHour(rightAscension)
     }
 
-    private fun zoneOffsetHours(date: LocalDate, timeZone: TimeZone): Double {
+    private fun zoneOffsetSeconds(date: LocalDate, timeZone: TimeZone): Int {
         val noon = LocalDateTime(date, LocalTime(12, 0)).toInstant(timeZone)
-        return timeZone.offsetAt(noon).totalSeconds / SECONDS_PER_HOUR
+        return timeZone.offsetAt(noon).totalSeconds
     }
 
     private fun julianDate(year: Int, month: Int, day: Int): Double {

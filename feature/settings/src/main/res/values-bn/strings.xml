@@ -14,6 +14,7 @@
     <string name="settings_preset_violet">ভায়োলেট</string>
     <string name="settings_dynamic_color">ডায়নামিক রঙ</string>
     <string name="settings_dynamic_color_description">Android 12 ও পরবর্তী সংস্করণে ওয়ালপেপারের রঙ ব্যবহার করুন।</string>
+    <string name="settings_dynamic_color_overrides">ডায়নামিক রঙ চালু আছে, তাই Android 12 ও পরবর্তী সংস্করণে এটি থিম প্রিসেট ও অ্যাকসেন্ট রঙকে প্রতিস্থাপন করে।</string>
     <string name="settings_accent_color">অ্যাকসেন্ট রঙ</string>
     <string name="settings_color_default">ডিফল্ট</string>
     <string name="settings_color_green">সবুজ</string>

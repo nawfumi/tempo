@@ -142,6 +142,7 @@ class PreferencesRepositoryImpl @Inject constructor(
         times.method.name,
         times.location.latitude.toString(),
         times.location.longitude.toString(),
+        times.utcOffsetSeconds.toString(),
         times.fajr.toMinuteOfDay().toString(),
         times.sunrise.toMinuteOfDay().toString(),
         times.dhuhr.toMinuteOfDay().toString(),
@@ -152,7 +153,7 @@ class PreferencesRepositoryImpl @Inject constructor(
 
     private fun decodePrayerTimes(raw: String): PrayerTimes? {
         val parts = raw.split(SEPARATOR)
-        if (parts.size != 10) return null
+        if (parts.size != 11) return null
         return runCatching {
             PrayerTimes(
                 date = LocalDate.parse(parts[0]),
@@ -161,12 +162,13 @@ class PreferencesRepositoryImpl @Inject constructor(
                     latitude = parts[2].toDouble(),
                     longitude = parts[3].toDouble(),
                 ),
-                fajr = parts[4].toLocalTime(),
-                sunrise = parts[5].toLocalTime(),
-                dhuhr = parts[6].toLocalTime(),
-                asr = parts[7].toLocalTime(),
-                maghrib = parts[8].toLocalTime(),
-                isha = parts[9].toLocalTime(),
+                utcOffsetSeconds = parts[4].toInt(),
+                fajr = parts[5].toLocalTime(),
+                sunrise = parts[6].toLocalTime(),
+                dhuhr = parts[7].toLocalTime(),
+                asr = parts[8].toLocalTime(),
+                maghrib = parts[9].toLocalTime(),
+                isha = parts[10].toLocalTime(),
             )
         }.getOrNull()
     }

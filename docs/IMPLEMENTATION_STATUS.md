@@ -495,7 +495,8 @@ their build configuration and dependency boundaries in place.
 - The Settings screen is now a full Hilt MVVM screen with sections for theme,
   presets, dynamic color, accent, priority colors, schedule hour range,
   notification toggle (wired to `SetNotificationsEnabledUseCase`) and prayer
-  times.
+  times. When dynamic color takes effect on Android 12+, a visible note explains
+  that it overrides the preset and accent color, and those controls are disabled.
 - Schedule range changes flow through the existing preferences contract and
   continue to bound task hour-slot validation and Schedule's hour list.
 
@@ -518,9 +519,10 @@ their build configuration and dependency boundaries in place.
 - `PrayerCalculationMethod` supports Muslim World League, ISNA, Egyptian,
   Karachi, Makkah (Umm Al-Qura), Dubai, Singapore and Diyanet/Turkey.
 - `PrayerTimeCalculator` is a platform-independent offline solar calculator.
-  `GetPrayerTimesUseCase` reuses cached results for the same day/method/location
-  and recomputes/caches best-effort when needed; the last times and coordinates
-  persist in DataStore so the feature works offline and across restarts.
+  `GetPrayerTimesUseCase` reuses cached results for the same day, method,
+  location and UTC offset, and recomputes/caches best-effort when any of those
+  change; the last times and coordinates persist in DataStore so the feature
+  works offline and across restarts.
 - `LocationProvider` is a domain contract; `AndroidLocationProvider` requests an
   approximate single fix through `LocationManager` only after the user enables
   prayer times and taps the location action. `ACCESS_COARSE_LOCATION` is
@@ -558,6 +560,7 @@ their build configuration and dependency boundaries in place.
 | `:platform:android:lintDebug` after Phase 7 | Passed after adding the notification permission check and fixing resource/plurals issues |
 | `:feature:settings:lintDebug` after Phase 9 | Passed after replacing `Context.getString` in Compose with `stringResource`/`rememberUpdatedState` |
 | `.\gradlew.bat clean build` after Phase 9 | Passed (5m 51s, 1590 tasks: lint, existing unit tests, debug + release assemble) |
+| `.\gradlew.bat build` after Phase 9 review fixes | Passed (2m 13s, 1572 tasks: lint, existing unit tests, debug + release assemble) |
 
 The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 

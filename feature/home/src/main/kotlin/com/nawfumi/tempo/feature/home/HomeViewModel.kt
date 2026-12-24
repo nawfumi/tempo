@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -202,6 +203,12 @@ class HomeViewModel @Inject constructor(
         date: kotlinx.datetime.LocalDate,
         observeUserPreferences: ObserveUserPreferencesUseCase,
     ) = observeUserPreferences()
+        .distinctUntilChanged { old, new ->
+            old.prayerTimesEnabled == new.prayerTimesEnabled &&
+                old.prayerLatitude == new.prayerLatitude &&
+                old.prayerLongitude == new.prayerLongitude &&
+                old.prayerCalculationMethod == new.prayerCalculationMethod
+        }
         .flatMapLatest { preferences ->
             flow {
                 val times = try {

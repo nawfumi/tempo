@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -61,7 +62,13 @@ class SettingsViewModel @Inject constructor(
 
     private val preferencesFlow = observeUserPreferences()
 
-    private val preferencesWithTimes = preferencesFlow
+    private val prayerTimesFlow = preferencesFlow
+        .distinctUntilChanged { old, new ->
+            old.prayerTimesEnabled == new.prayerTimesEnabled &&
+                old.prayerLatitude == new.prayerLatitude &&
+                old.prayerLongitude == new.prayerLongitude &&
+                old.prayerCalculationMethod == new.prayerCalculationMethod
+        }
         .flatMapLatest { preferences ->
             flow {
                 val times = try {
@@ -71,21 +78,22 @@ class SettingsViewModel @Inject constructor(
                 } catch (_: Exception) {
                     null
                 }
-                emit(preferences to times)
+                emit(times)
             }
         }
 
     val uiState: StateFlow<SettingsUiState> = combine(
-        preferencesWithTimes,
+        preferencesFlow,
+        prayerTimesFlow,
         refreshingLocation,
-    ) { (preferences, times), refreshing ->
-            SettingsUiState(
-                preferences = preferences,
-                prayerTimes = times,
-                isRefreshingLocation = refreshing,
-                isLoading = false,
-            )
-        }
+    ) { preferences, times, refreshing ->
+        SettingsUiState(
+            preferences = preferences,
+            prayerTimes = times,
+            isRefreshingLocation = refreshing,
+            isLoading = false,
+        )
+    }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
