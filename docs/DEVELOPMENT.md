@@ -30,9 +30,18 @@
 # Static analysis
 .\gradlew.bat lintDebug
 
+# Minified release APK (signed when keystore.properties exists)
+.\gradlew.bat :app:assembleRelease
+
+# Play Store App Bundle (signed when keystore.properties exists)
+.\gradlew.bat :app:bundleRelease
+
 # Clean
 .\gradlew.bat clean
 ```
+
+Release signing, R8 mapping output, versioning and the Play Store checklist are
+documented in [RELEASE.md](RELEASE.md).
 
 On macOS/Linux use `./gradlew` instead of `.\gradlew.bat`.
 
@@ -207,4 +216,5 @@ A change is complete when:
 | `Cannot add extension with name 'kotlin'` | A `kotlin-android` plugin was applied. Remove it; AGP 9 has built-in Kotlin. |
 | Hilt "could not find the Android Gradle Plugin base extension" | Hilt < 2.59 with AGP 9. Upgrade Hilt to 2.59+. |
 | KSP / Kotlin version mismatch | Keep KSP 2.3.x and KGP 2.2.10; check the KSP compatibility table. |
+| KSP snapshot mismatch (`Number of loaded files in snapshots differs`) | Stop the daemon (`.\gradlew.bat --stop`), delete `.gradle/configuration-cache`, then run `.\gradlew.bat clean build --console=plain`. |
 | Stale configuration cache | Run with `--no-configuration-cache` once. |

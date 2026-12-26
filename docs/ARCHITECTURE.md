@@ -63,7 +63,7 @@ graph. Feature modules never see Room, DataStore, Google APIs or the Android
 - Database and DataStore Hilt modules live with their owning core modules
   (`DatabaseModule` in `:core:database`, `DataStoreModule` in `:core:datastore`),
   so `:app` does not depend on Room or DataStore directly.
-- `TempoApp` composable: top app bar, bottom navigation, `NavHost`, back-stack
+- `TempoApp` composable: bottom navigation, `NavHost`, back-stack
   policy.
 - No business logic.
 
@@ -167,7 +167,9 @@ notification channels, WorkManager maintenance, the RemoteViews home-screen
 widget, approximate location lookup for offline prayer times, Google
 authentication, Drive access and backup file access. `AndroidLocationProvider`
 implements `LocationProvider` and returns `null` cleanly when permission or
-location services are unavailable.
+location services are unavailable. `AndroidAppInfoProvider` implements
+`AppInfoProvider` using `PackageManager` so Settings > About can show the
+installed version without exposing Android APIs to domain or presentation code.
 
 ### `build-logic`
 

@@ -3,8 +3,6 @@ package com.nawfumi.tempo.ui
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -31,13 +29,14 @@ import com.nawfumi.tempo.feature.task.taskEditorScreen
 import com.nawfumi.tempo.feature.tracker.trackerScreen
 
 /**
- * Application shell: top app bar, bottom navigation and the navigation host.
+ * Application shell: bottom navigation and the navigation host.
  *
  * The shell owns no business logic; each destination is registered by the
- * feature module that owns it. The chrome is hidden for full-screen
- * destinations such as the task editor, which renders its own header.
+ * feature module that owns it. Top-level screens have no duplicate top app bar
+ * title because the bottom navigation already labels the selected tab. The
+ * bottom bar is hidden for full-screen destinations such as the task editor,
+ * which renders its own header.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TempoApp(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
@@ -45,26 +44,13 @@ fun TempoApp(modifier: Modifier = Modifier) {
     val topLevelDestination = TopLevelDestination.fromRoute(backStackEntry?.destination?.route)
     // Treat the first frame (no back-stack entry yet) as Home so the chrome
     // does not flicker while the start destination is being created.
-    val showChrome = backStackEntry == null || topLevelDestination != null
+    val showBottomBar = backStackEntry == null || topLevelDestination != null
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            if (showChrome) {
-                CenterAlignedTopAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(
-                                (topLevelDestination ?: TopLevelDestination.Home).labelRes,
-                            ),
-                        )
-                    },
-                )
-            }
-        },
         bottomBar = {
-            if (showChrome) {
+            if (showBottomBar) {
                 NavigationBar {
                     TopLevelDestination.entries.forEach { destination ->
                         val selected = backStackEntry?.destination

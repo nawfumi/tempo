@@ -10,3 +10,7 @@
 .cxx
 local.properties
 *.hprof
+# Release signing secrets and keystores must never be committed.
+/keystore.properties
+*.jks
+*.keystore

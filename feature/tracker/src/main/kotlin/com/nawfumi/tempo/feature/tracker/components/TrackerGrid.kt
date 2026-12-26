@@ -99,6 +99,11 @@ fun TrackerGrid(
     modifier: Modifier = Modifier,
 ) {
     val days = remember(month) { month.days }
+    val weekdayLetters = stringArrayResource(R.array.tracker_weekday_letters)
+    // Format every day label once per month instead of on each recomposition.
+    val dayDescriptions = remember(days) {
+        days.associateWith { date -> formatMediumDate(date) }
+    }
     val horizontalScroll = rememberScrollState()
     val density = LocalDensity.current
 
@@ -121,6 +126,8 @@ fun TrackerGrid(
         TrackerHeader(
             days = days,
             today = today,
+            weekdayLetters = weekdayLetters,
+            dayDescriptions = dayDescriptions,
             horizontalScroll = horizontalScroll,
         )
 
@@ -152,6 +159,8 @@ fun TrackerGrid(
 private fun TrackerHeader(
     days: List<LocalDate>,
     today: LocalDate,
+    weekdayLetters: Array<String>,
+    dayDescriptions: Map<LocalDate, String>,
     horizontalScroll: ScrollState,
 ) {
     Row(
@@ -169,25 +178,34 @@ private fun TrackerHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             days.forEach { date ->
-                DayHeaderCell(date = date, isToday = date == today)
+                DayHeaderCell(
+                    date = date,
+                    isToday = date == today,
+                    weekdayLetter = weekdayLetters[date.dayOfWeek.ordinal],
+                    dateDescription = dayDescriptions.getValue(date),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun DayHeaderCell(date: LocalDate, isToday: Boolean) {
+private fun DayHeaderCell(
+    date: LocalDate,
+    isToday: Boolean,
+    weekdayLetter: String,
+    dateDescription: String,
+) {
     val accent = if (isToday) {
         MaterialTheme.colorScheme.primary
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
     val description = if (isToday) {
-        stringResource(R.string.tracker_day_today, formatMediumDate(date))
+        stringResource(R.string.tracker_day_today, dateDescription)
     } else {
-        formatMediumDate(date)
+        dateDescription
     }
-    val weekdayLetters = stringArrayResource(R.array.tracker_weekday_letters)
 
     Column(
         modifier = Modifier
@@ -197,7 +215,7 @@ private fun DayHeaderCell(date: LocalDate, isToday: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = weekdayLetters[date.dayOfWeek.ordinal],
+            text = weekdayLetter,
             style = MaterialTheme.typography.labelSmall,
             color = accent,
         )

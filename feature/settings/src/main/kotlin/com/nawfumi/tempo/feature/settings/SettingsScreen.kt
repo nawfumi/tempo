@@ -68,6 +68,7 @@ import com.nawfumi.tempo.core.designsystem.component.TempoSectionHeader
 import com.nawfumi.tempo.core.designsystem.theme.TempoPaletteColor
 import com.nawfumi.tempo.core.designsystem.theme.TempoSpacing
 import com.nawfumi.tempo.core.designsystem.theme.tempoPalettePreviewColor
+import com.nawfumi.tempo.core.model.app.AppInfo
 import com.nawfumi.tempo.core.model.preferences.ColorChoice
 import com.nawfumi.tempo.core.model.preferences.ThemeMode
 import com.nawfumi.tempo.core.model.preferences.ThemePreset
@@ -236,6 +237,39 @@ private fun SettingsContent(
             onPrayerTimesChanged = onPrayerTimesChanged,
             onPrayerMethodChanged = onPrayerMethodChanged,
             onRefreshLocation = onRefreshLocation,
+        )
+        AboutSection(appInfo = state.appInfo)
+    }
+}
+
+@Composable
+private fun AboutSection(appInfo: AppInfo?) {
+    SettingsCard(title = stringResource(R.string.settings_section_about)) {
+        Text(
+            text = stringResource(R.string.settings_about_app_name),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (appInfo != null) {
+            Text(
+                text = stringResource(
+                    R.string.settings_about_version,
+                    appInfo.versionName,
+                    appInfo.versionCode,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        Text(
+            text = stringResource(R.string.settings_about_description),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = stringResource(R.string.settings_about_privacy),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

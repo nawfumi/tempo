@@ -64,4 +64,9 @@
     <string name="settings_prayer_no_times">অবস্থান নির্ধারণের পর নামাজের সময় এখানে দেখা যাবে।</string>
     <string name="settings_prayer_offline_note">সময় প্রতিদিন স্বয়ংক্রিয়ভাবে হালনাগাদ হয় এবং ইন্টারনেট ছাড়াই পাওয়া যায়।</string>
     <string name="settings_save_failed">সেটিংটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="settings_section_about">অ্যাপ সম্পর্কে</string>
+    <string name="settings_about_app_name">Tempo</string>
+    <string name="settings_about_version">সংস্করণ %1$s (%2$d)</string>
+    <string name="settings_about_description">দৈনন্দিন কাজ, অভ্যাস, সময়সূচি ও অগ্রগতির জন্য একটি অফলাইন-প্রথম দিনের ট্র্যাকার।</string>
+    <string name="settings_about_privacy">আপনার কাজ, অভ্যাস ও সেটিংস এই ডিভাইসেই থাকে। কোনো অ্যাকাউন্ট, বিজ্ঞাপন বা অ্যানালিটিক্স নেই। ঐচ্ছিক নামাজের সময় শুধু এই ডিভাইসে আপনার আনুমানিক অবস্থান ব্যবহার করে।</string>
 </resources>

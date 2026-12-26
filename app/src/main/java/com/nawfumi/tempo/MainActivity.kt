@@ -25,6 +25,9 @@ class MainActivity : ComponentActivity() {
     private val viewModel: AppViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The manifest launches with the splash theme; switch to the regular
+        // window theme before the Compose content is created.
+        setTheme(R.style.Theme_Tempo)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {

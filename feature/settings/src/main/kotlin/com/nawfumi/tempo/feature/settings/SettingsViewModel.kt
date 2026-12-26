@@ -3,6 +3,7 @@ package com.nawfumi.tempo.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nawfumi.tempo.core.common.result.TempoResult
+import com.nawfumi.tempo.core.domain.usecase.app.GetAppInfoUseCase
 import com.nawfumi.tempo.core.domain.usecase.preferences.ObserveUserPreferencesUseCase
 import com.nawfumi.tempo.core.domain.usecase.preferences.SetAccentColorUseCase
 import com.nawfumi.tempo.core.domain.usecase.preferences.SetDynamicColorUseCase
@@ -45,6 +46,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     observeUserPreferences: ObserveUserPreferencesUseCase,
+    getAppInfo: GetAppInfoUseCase,
     private val getPrayerTimes: GetPrayerTimesUseCase,
     private val refreshPrayerLocation: RefreshPrayerLocationUseCase,
     private val setThemeMode: SetThemeModeUseCase,
@@ -82,14 +84,27 @@ class SettingsViewModel @Inject constructor(
             }
         }
 
+    private val appInfoFlow = flow {
+        val info = try {
+            getAppInfo()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        emit(info)
+    }
+
     val uiState: StateFlow<SettingsUiState> = combine(
         preferencesFlow,
         prayerTimesFlow,
         refreshingLocation,
-    ) { preferences, times, refreshing ->
+        appInfoFlow,
+    ) { preferences, times, refreshing, appInfo ->
         SettingsUiState(
             preferences = preferences,
             prayerTimes = times,
+            appInfo = appInfo,
             isRefreshingLocation = refreshing,
             isLoading = false,
         )

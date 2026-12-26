@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 9 completion.
+Last updated: Phase 10 completion.
 
 ## Milestones
 
@@ -26,7 +26,7 @@ Last updated: Phase 9 completion.
 | Google Drive sync | Pending | Phase 8 (deferred for now) |
 | Backup / restore | Pending | Phase 8 (deferred for now) |
 | Personalization | Completed | Theme modes/presets, accent and priority colors, schedule hours, English/Bangla resources, locale-aware formatting, optional offline prayer times with cached location (Phase 9) |
-| Release | Pending | Phase 10 |
+| Release | Completed | Phase 10: custom adaptive/monochrome icon, splash screen, catalog versioning, optional keystore signing, R8 shrinking/resource optimization, privacy policy, Play Store listing and generated store graphics; signed upload/runtime check left to release owner |
 | KMP/CMP preparation | Pending | Architecture boundaries established only |
 
 ## Phase 0 — audit summary
@@ -85,7 +85,8 @@ their build configuration and dependency boundaries in place.
 
 - `TopLevelDestination` contract in `:core:navigation` with localized labels.
 - Feature-owned `NavGraphBuilder` extensions.
-- App shell with top app bar, Material 3 bottom navigation and `NavHost`.
+- App shell with Material 3 bottom navigation and `NavHost` (the duplicate top
+  app bar title was later removed in Phase 10).
 - State-preserving tab switching (`saveState`/`restoreState`, single top).
 - Placeholder empty states for all five destinations.
 
@@ -533,6 +534,98 @@ their build configuration and dependency boundaries in place.
   feature is enabled and a location is set; core task workflows do not depend on
   it.
 
+## Phase 10 - delivered
+
+### Branding and launch experience
+
+- Replaced the template launcher assets with a custom Tempo adaptive icon:
+  brand teal gradient background, white clock face with a teal check mark,
+  and an alpha-only monochrome layer for themed icons. Legacy `mipmap-*`
+  launchers are generated PNGs for mdpi through xxxhdpi (rounded and round);
+  the template `.webp` files were removed.
+- Launch theme foundation uses `tempo_window_background` and brand colors in
+  light and night resources. Pre-Android 12 devices show
+  `splash_background.xml` (a centered `ic_splash_logo` mark on the window
+  background); Android 12+ uses `windowSplashScreenBackground` and
+  `windowSplashScreenAnimatedIcon` in `values-v31/themes.xml`.
+- The manifest launches `MainActivity` with `Theme.Tempo.Starting`;
+  `MainActivity.onCreate` swaps to `Theme.Tempo` before `super.onCreate` so
+  the Compose content uses the regular window theme.
+- Settings gained an **About** section showing the app name, installed version
+  and build number, a short description and a privacy summary (English and
+  Bangla). Version metadata comes from `AppInfo` in `:core:model`,
+  `AppInfoProvider`/`GetAppInfoUseCase` in `:core:domain`, and
+  `AndroidAppInfoProvider` in `:platform:android` using `PackageManager`.
+
+### Versioning, signing and R8
+
+- App version lives in `gradle/libs.versions.toml` as `appVersionCode = "1"`
+  and `appVersionName = "1.0.0"`, consumed by `app/build.gradle.kts`.
+- Release signing reads the gitignored root `keystore.properties` when present
+  and creates the `release` signing config. Without it the release build still
+  succeeds and produces an unsigned APK for local inspection.
+  `keystore.properties.example` documents the required keys; `.gitignore`
+  excludes `keystore.properties`, `*.jks` and `*.keystore`.
+- Release builds enable `optimization { enable = true }` and apply
+  `proguard-android-optimize.txt` plus `app/proguard-rules.pro`. The project
+  rules keep enum constant names used by DataStore and preserve source
+  file/line metadata (renamed to `SourceFile`) for mapping-based stack trace
+  deobfuscation. AGP 9.2 requires the documented opt-in
+  `android.r8.gradual.support=true` in `gradle.properties`.
+- Release builds produce R8 mapping/report outputs under
+  `app/build/outputs/mapping/release/`. Debug remains unminified.
+
+### Performance review and optimizations
+
+- Removed the shell's `CenterAlignedTopAppBar` for the five top-level screens:
+  its title duplicated the already-visible bottom navigation label and cost a
+  full header row on every screen. `Scaffold` still supplies the status-bar
+  inset through its inner padding, so content starts safely below the system
+  bars; the task editor keeps its own header.
+- Tracker grid day accessibility labels are formatted once per month and
+  remembered instead of calling the formatter inside each of the up to 31 day
+  header cells on every recomposition.
+- Progress separates the remaining-hours value from the raw minute ticker with
+  `distinctUntilChanged`, so UI state no longer emits every 60 seconds when the
+  whole remaining-hours figure is unchanged. The ticker still wakes each
+  minute only while subscribed and UI state still follows the local date.
+- Audited the other hotspots and found no additional concrete changes needed:
+  screens collect state with `collectAsStateWithLifecycle`; list items use
+  stable keys; Home/Schedule/Progress tickers are lifecycle-bound; Room task
+  and habit-log queries are date-scoped and backed by existing indices; startup
+  schedules WorkManager maintenance without blocking initialization.
+- No schema changes were made; existing Room data and preferences are
+  untouched.
+
+### Privacy, release documentation and store assets
+
+- `docs/PRIVACY_POLICY.md` documents on-device storage, permissions (including
+  library-merged local-background-work permissions and the absence of the
+  `INTERNET` permission), device backup behavior, deletion and the deferred
+  Phase 8 scope.
+- `docs/RELEASE.md` covers version bumping, keystore creation/signing, APK/AAB
+  outputs, R8 mapping retention, release smoke-test checklist, Play Console
+  steps, store asset status and the decision not to include crash reporting.
+- `docs/PLAY_STORE_LISTING.md` contains English and Bangla listing copy,
+  short/full descriptions and a screenshot shot list. Generated store graphics
+  live in `store/icon-512.png` (512x512) and `store/feature-graphic.png`
+  (1024x500); `store/README.md` explains why screenshots are captured from a
+  running release build rather than committed.
+- Crash reporting is intentionally omitted for this release: Tempo remains
+  privacy-first with no third-party SDKs and no network permission. The
+  release guide documents the disclosure and Data safety updates required if a
+  privacy-compatible option is added later.
+- `README.md` and `docs/ARCHITECTURE.md` were refreshed for the complete
+  feature set, release workflow and `AndroidAppInfoProvider`.
+
+### Automated tests
+
+- Per the project's no-new-tests decision, roadmap Phase 10 test expansion
+  (steps 1-5: unit, database, ViewModel, Compose UI and integration tests) is
+  out of scope. The existing `:core:common` and `:core:navigation` unit tests
+  remain and run as part of `build`; verification relies on the build, lint and
+  the project owner's device checks.
+
 ## Verification
 
 | Check | Result |
@@ -561,6 +654,10 @@ their build configuration and dependency boundaries in place.
 | `:feature:settings:lintDebug` after Phase 9 | Passed after replacing `Context.getString` in Compose with `stringResource`/`rememberUpdatedState` |
 | `.\gradlew.bat clean build` after Phase 9 | Passed (5m 51s, 1590 tasks: lint, existing unit tests, debug + release assemble) |
 | `.\gradlew.bat build` after Phase 9 review fixes | Passed (2m 13s, 1572 tasks: lint, existing unit tests, debug + release assemble) |
+| `.\gradlew.bat :app:assembleDebug :app:assembleRelease` with Phase 10 release config | Passed (8m 48s, 1031 tasks; R8 minifyReleaseWithR8 and resource shrinking ran; debug APK 14,738,842 bytes, release APK 2,366,101 bytes before final polish) |
+| English/Bangla string key parity after About strings | Passed (all module `values/strings.xml` and `values-bn/strings.xml` keys match) |
+| Merged release manifest permission review | No `INTERNET` permission; declarations match privacy policy |
+| `.\gradlew.bat clean build` after Phase 10 and top-bar removal | Passed (9m 12s, 1589 tasks: lint, existing unit tests, debug + minified release assemble; debug APK 14,738,842 bytes, unsigned release APK 2,349,717 bytes, R8 mapping generated). An earlier incremental `build` hit a transient KSP snapshot mismatch; stopping the daemon, clearing the configuration cache and running `clean build` resolved it. |
 
 The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 
@@ -599,6 +696,22 @@ The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
   the build, lint and user runtime checks. No tests are added in any phase.
 - Module boundary rules are enforced by review, not by an automated dependency
   check.
+- Release signing secrets are intentionally not in the repository: a release
+  APK/AAB is signed only when the release owner supplies a local
+  `keystore.properties` and keystore. Without them the build produces an
+  unsigned release artifact for inspection.
+- Play Store phone screenshots are not stored in the repository because they
+  must show the running release build; capture them using the shot list in
+  `docs/PLAY_STORE_LISTING.md`.
+- Crash reporting is intentionally not included in this release to keep the
+  app free of third-party SDKs and network data flow; see `docs/RELEASE.md` for
+  the privacy disclosure required if it is added later.
+- AGP 9.2 reports `android.r8.gradual.support=true` as an experimental opt-in
+  flag; the minified release build should be part of the project owner's
+  runtime smoke test.
+- Phase 8 (Google Drive sync, backup and restore) remains deferred, so the
+  corresponding roadmap Phase 10 integration tests and acceptance criterion
+  are out of scope for this release.
 
 ## Phase 1 acceptance criteria
 
@@ -703,12 +816,38 @@ The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 | Calculation method is configurable and results are cached locally | Met (method selector; DataStore cache of last times and coordinates) |
 | Offline/graceful failures do not affect core workflows | Met (prayer failures only show a Settings message; Home card is optional; calculator works offline) |
 
-## Next milestone
+## Phase 10 acceptance criteria
 
-**Phase 10 — Testing, optimization and release** (Phase 8 Google Drive sync and
-backup deferred by request; Settings leaves space for its controls once added)
+Roadmap test steps 1-5 are skipped by the project's no-new-tests decision;
+their criteria are recorded as out of scope rather than claimed as met.
 
-1. Add unit tests for use cases and business rules.
-2. Optimize startup, list rendering and database access.
-3. Validate release configuration (R8, signing, versioning).
-4. Final accessibility, layout and device verification.
+| Criterion | Status |
+| --- | --- |
+| Critical business logic has automated tests | Out of scope by project decision (no new tests; existing unit tests still pass) |
+| No known data-loss defects | Met by design (explicit Room migration, tombstone deletes, transactional log upsert, DataStore defaults); upgrade runtime check left to user |
+| No major navigation or lifecycle defects | Met by review (no navigation changes; lifecycle-aware collection and tickers); runtime check left to user |
+| Release build installs and runs | Minified release APK and AAB build configuration verified; install/run check on a device left to user (requires local signing for distribution) |
+| Backup and restore have been tested | Out of scope: Phase 8 sync/backup remains deferred |
+| Performance is acceptable on low-end devices | Structural optimizations applied (duplicate top-bar header removed, month-cached tracker labels, hourly-only progress state updates, lifecycle-bound tickers, indexed queries, non-blocking startup scheduling); low-end device profiling left to user |
+| App icon and splash screen prepared | Met (adaptive/monochrome vectors, legacy PNG launchers, pre-31 layer-list splash, Android 12+ splash attributes, light/night launch themes) |
+| Duplicate top-bar titles removed | Met (top-level shell top app bar removed; bottom navigation already labels the selected tab; task editor keeps its own header) |
+| Versioning and release signing configured | Met (`appVersionCode`/`appVersionName` in catalog; About version via `AppInfoProvider`; optional local keystore signing with example and gitignore rules) |
+| ProGuard/R8 configured | Met (`optimization { enable = true }`, default optimize rules + project keep rules, mapping output verified) |
+| Privacy policy prepared | Met (`docs/PRIVACY_POLICY.md`, honest permission and deferred-scope disclosure) |
+| Play Store assets prepared | Met (listing copy EN/BN, shot list, `store/icon-512.png`, `store/feature-graphic.png`; device screenshots left to release owner) |
+| Crash reporting decision | Met: intentionally omitted and documented as privacy-first; future addition requires policy/Data safety update |
+
+## Phase 8 status and roadmap completion
+
+Phases 1-7, 9 and 10 are complete. Phase 8 (Google Drive synchronization and
+backup/restore) remains deferred by request; Settings keeps space for its
+controls once added. Remaining follow-up work is release-owner activity rather
+than new product scope:
+
+1. Supply a release keystore locally and build the signed APK/AAB.
+2. Run the device smoke-test and migration checklist in `docs/RELEASE.md`.
+3. Capture Play Store screenshots using `docs/PLAY_STORE_LISTING.md`.
+4. Host `docs/PRIVACY_POLICY.md` at a public HTTPS URL and complete the Play
+   Console listing and Data safety forms.
+5. If desired later, implement Phase 8 behind the existing `SyncRepository`
+   contract and update the privacy policy and Data safety disclosure together.

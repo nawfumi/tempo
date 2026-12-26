@@ -83,6 +83,12 @@ class ProgressViewModel @Inject constructor(
             ) { daily, weekly -> TodaySnapshot(date, daily, weekly) }
         }
 
+    // The ticker still wakes every minute to catch the hour boundary, but the
+    // UI state only emits when the remaining whole hours actually change.
+    private val remainingHoursFlow: Flow<Int> = nowLocal
+        .map { remainingHours(it) }
+        .distinctUntilChanged()
+
     val uiState: StateFlow<ProgressUiState> = combine(selectedMonth, refreshTrigger) { month, _ ->
         month
     }
@@ -95,8 +101,8 @@ class ProgressViewModel @Inject constructor(
             combine(
                 monthFlow,
                 todayFlow,
-                nowLocal,
-            ) { monthData, todayData, now ->
+                remainingHoursFlow,
+            ) { monthData, todayData, remainingHoursInDay ->
                 ProgressUiState(
                     month = month,
                     today = todayData.date,
@@ -105,7 +111,7 @@ class ProgressViewModel @Inject constructor(
                     monthlyProgress = monthData.analytics.progress,
                     hourlyProgress = monthData.analytics.hourly,
                     habitCompletion = monthData.habits,
-                    remainingHoursInDay = remainingHours(now),
+                    remainingHoursInDay = remainingHoursInDay,
                     isLoading = false,
                 )
             }.catch { throwable ->

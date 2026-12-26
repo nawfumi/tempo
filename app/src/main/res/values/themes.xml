@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Shared launch theme foundation; Compose owns colors after launch. -->
+    <style name="Theme.Tempo.Base" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/tempo_window_background</item>
+        <item name="android:colorBackground">@color/tempo_window_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
 
-    <style name="Theme.Tempo" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Tempo" parent="Theme.Tempo.Base" />
+
+    <!-- Shown while the activity starts; MainActivity swaps to Theme.Tempo. -->
+    <style name="Theme.Tempo.Starting" parent="Theme.Tempo">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+    </style>
 </resources>
