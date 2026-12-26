@@ -3,6 +3,7 @@ package com.nawfumi.tempo.core.ui.format
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -26,6 +27,24 @@ private fun timeCalendar(hour: Int, minute: Int, locale: Locale): Calendar =
         clear()
         set(2000, Calendar.JANUARY, 1, hour, minute, 0)
     }
+
+/** Formats an integer using the locale's digits, for example `৫` or `5`. */
+fun formatLocalizedNumber(
+    value: Int,
+    locale: Locale = Locale.getDefault(),
+): String = NumberFormat.getIntegerInstance(locale).format(value)
+
+/**
+ * Formats a completed/total pair using locale-aware digits, for example
+ * `৩/৫` or `3/5`.
+ */
+fun formatLocalizedFraction(
+    completed: Int,
+    total: Int,
+    locale: Locale = Locale.getDefault(),
+): String = "${formatLocalizedNumber(completed, locale)}/${
+    formatLocalizedNumber(total, locale)
+}"
 
 /** Formats a year and 1-based month using locale-aware month names. */
 fun formatMonthYear(

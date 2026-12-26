@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -53,9 +54,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nawfumi.tempo.core.designsystem.theme.TempoSpacing
+import com.nawfumi.tempo.core.designsystem.theme.tabularNumerals
 import com.nawfumi.tempo.core.designsystem.theme.tempoColors
 import com.nawfumi.tempo.core.model.habit.Habit
 import com.nawfumi.tempo.core.model.habit.HabitStatus
+import com.nawfumi.tempo.core.ui.format.formatLocalizedNumber
 import com.nawfumi.tempo.core.ui.format.formatMediumDate
 import com.nawfumi.tempo.feature.tracker.R
 import com.nawfumi.tempo.feature.tracker.TrackerMonth
@@ -138,7 +141,11 @@ fun TrackerGrid(
                 bottom = TempoSpacing.xxxl + TempoSpacing.xl,
             ),
         ) {
-            items(items = habits, key = { it.id }) { habit ->
+            items(
+                items = habits,
+                key = { it.id },
+                contentType = { "habit_row" },
+            ) { habit ->
                 HabitRow(
                     habit = habit,
                     days = days,
@@ -220,8 +227,8 @@ private fun DayHeaderCell(
             color = accent,
         )
         Text(
-            text = date.dayOfMonth.toString(),
-            style = MaterialTheme.typography.labelLarge,
+            text = formatLocalizedNumber(date.dayOfMonth),
+            style = MaterialTheme.typography.labelLarge.tabularNumerals(),
             color = if (isToday) accent else MaterialTheme.colorScheme.onSurface,
             fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
         )
@@ -299,7 +306,7 @@ private fun HabitActionsMenu(
     Box {
         IconButton(
             onClick = { expanded = true },
-            modifier = Modifier.size(TempoSpacing.xxl + TempoSpacing.sm),
+            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
         ) {
             Icon(
                 imageVector = Icons.Filled.MoreVert,

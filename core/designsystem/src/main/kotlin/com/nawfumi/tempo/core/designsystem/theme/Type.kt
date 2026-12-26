@@ -6,6 +6,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
+ * Enables tabular (fixed-width) digits so numeric labels do not shift width as
+ * values change, for example timers, counters and chart axes.
+ */
+fun TextStyle.tabularNumerals(): TextStyle = copy(fontFeatureSettings = "tnum")
+
+/**
  * Typography scale for the application.
  *
  * Uses the platform default font family so that system font scaling and

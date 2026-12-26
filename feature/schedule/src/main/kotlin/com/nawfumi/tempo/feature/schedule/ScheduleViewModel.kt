@@ -128,6 +128,11 @@ class ScheduleViewModel @Inject constructor(
             ScheduleUiEvent.PreviousDay -> shiftDay(days = -1)
             ScheduleUiEvent.NextDay -> shiftDay(days = 1)
             ScheduleUiEvent.SelectToday -> viewingDate.value = null
+            is ScheduleUiEvent.SelectDate -> {
+                // Selecting the real today keeps following the live date.
+                val today = timeProvider.nowLocal().date
+                viewingDate.value = event.date.takeUnless { it == today }
+            }
             is ScheduleUiEvent.ToggleCompletion -> toggleCompletion(event.task)
             is ScheduleUiEvent.MoveToHour -> moveToHour(event.taskId, event.hour)
             is ScheduleUiEvent.Delete -> delete(event.task)
@@ -229,7 +234,7 @@ class ScheduleViewModel @Inject constructor(
     }
 
     private fun Throwable.toStorageError(): TempoError =
-        TempoError.Storage(message ?: "Unable to load your schedule", this)
+        TempoError.Storage(message.orEmpty(), this)
 
     private companion object {
         const val TICK_INTERVAL_MILLIS = 30_000L

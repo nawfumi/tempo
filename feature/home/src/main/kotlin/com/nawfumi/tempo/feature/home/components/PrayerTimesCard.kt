@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.nawfumi.tempo.core.designsystem.component.TempoCard
 import com.nawfumi.tempo.core.designsystem.theme.TempoSpacing
+import com.nawfumi.tempo.core.designsystem.theme.tabularNumerals
 import com.nawfumi.tempo.core.model.prayer.PrayerName
 import com.nawfumi.tempo.core.model.prayer.PrayerTimes
 import com.nawfumi.tempo.core.model.prayer.timeFor
@@ -54,7 +55,7 @@ fun PrayerTimesCard(
                     )
                     Text(
                         text = formatTimeOfDay(time.hour, time.minute),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.tabularNumerals(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

@@ -3,6 +3,7 @@ package com.nawfumi.tempo.feature.task
 import com.nawfumi.tempo.core.model.task.TaskPriority
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import com.nawfumi.tempo.core.model.task.Task
 
 /** User intents handled by [TaskEditorViewModel]. */
 sealed interface TaskEditorUiEvent {
@@ -29,6 +30,12 @@ sealed interface TaskEditorUiEvent {
 
     /** Validates and persists the task. */
     data object Save : TaskEditorUiEvent
+
+    /** Requests deletion of the task being edited; the screen confirms first. */
+    data object Delete : TaskEditorUiEvent
+
+    /** Restores a task that was just deleted from this editor. */
+    data class Restore(val task: Task) : TaskEditorUiEvent
 
     /** Reloads the task after a loading failure. */
     data object RetryLoad : TaskEditorUiEvent

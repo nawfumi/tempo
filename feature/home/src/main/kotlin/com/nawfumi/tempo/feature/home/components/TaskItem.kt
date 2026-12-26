@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,8 +30,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import com.nawfumi.tempo.core.designsystem.component.TempoButton
-import com.nawfumi.tempo.core.designsystem.component.TempoButtonVariant
 import com.nawfumi.tempo.core.designsystem.component.TempoCard
 import com.nawfumi.tempo.core.designsystem.theme.TempoSpacing
 import com.nawfumi.tempo.core.designsystem.theme.tempoColors
@@ -49,8 +46,8 @@ import kotlinx.datetime.LocalDate
  * One task row.
  *
  * The whole card opens the editor; the checkbox and overflow menu handle the
- * remaining actions. Unfinished tasks additionally expose a "move to today"
- * action.
+ * remaining actions. Unfinished tasks expose "move to today" in the overflow
+ * menu, keeping the row compact.
  */
 @Composable
 fun TaskItem(
@@ -158,15 +155,6 @@ fun TaskItem(
                     )
                 }
             }
-        }
-
-        if (onMoveToToday != null) {
-            Spacer(Modifier.size(TempoSpacing.xs))
-            TempoButton(
-                text = stringResource(R.string.home_task_move_to_today),
-                onClick = onMoveToToday,
-                variant = TempoButtonVariant.Text,
-            )
         }
     }
 }

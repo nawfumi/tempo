@@ -1,6 +1,7 @@
 package com.nawfumi.tempo.feature.schedule
 
 import com.nawfumi.tempo.core.model.task.Task
+import kotlinx.datetime.LocalDate
 
 /** User intents handled by [ScheduleViewModel]. */
 sealed interface ScheduleUiEvent {
@@ -12,6 +13,9 @@ sealed interface ScheduleUiEvent {
 
     /** Returns to the real current day. */
     data object SelectToday : ScheduleUiEvent
+
+    /** Shows the calendar day chosen from the date picker. */
+    data class SelectDate(val date: LocalDate) : ScheduleUiEvent
 
     /** Completes or re-opens [task]. */
     data class ToggleCompletion(val task: Task) : ScheduleUiEvent

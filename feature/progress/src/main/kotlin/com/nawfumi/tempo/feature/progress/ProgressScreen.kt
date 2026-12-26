@@ -141,40 +141,40 @@ private fun ProgressList(uiState: ProgressUiState) {
         ),
         verticalArrangement = Arrangement.spacedBy(TempoSpacing.md),
     ) {
-        item(key = "today") {
+        item(key = "today", contentType = "today_progress") {
             TodayProgressCard(
                 progress = uiState.todayProgress,
                 remainingHours = uiState.remainingHoursInDay,
             )
         }
-        item(key = "month") {
+        item(key = "month", contentType = "month_summary") {
             MonthSummaryCard(
                 month = uiState.month,
                 progress = uiState.monthlyProgress,
             )
         }
-        item(key = "activity") {
+        item(key = "activity", contentType = "daily_activity") {
             DailyActivityCard(
                 month = uiState.month,
                 days = uiState.monthlyProgress.days,
             )
         }
-        item(key = "trend") {
+        item(key = "trend", contentType = "completion_trend") {
             CompletionTrendCard(
                 month = uiState.month,
                 days = uiState.monthlyProgress.days,
             )
         }
-        item(key = "week") {
+        item(key = "week", contentType = "weekly_summary") {
             WeeklySummaryCard(
                 weekly = uiState.weeklySummary,
                 today = uiState.today,
             )
         }
-        item(key = "hourly") {
+        item(key = "hourly", contentType = "hourly_patterns") {
             HourlyPatternsCard(hours = uiState.hourlyProgress)
         }
-        item(key = "habits") {
+        item(key = "habits", contentType = "habit_completion") {
             HabitCompletionCard(completion = uiState.habitCompletion)
         }
     }

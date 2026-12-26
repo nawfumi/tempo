@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -22,17 +21,19 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.nawfumi.tempo.core.designsystem.component.TempoCard
 import com.nawfumi.tempo.core.designsystem.component.TempoSectionHeader
 import com.nawfumi.tempo.core.designsystem.theme.TempoSpacing
+import com.nawfumi.tempo.core.designsystem.theme.tabularNumerals
 import com.nawfumi.tempo.core.model.progress.DailyProgress
 import com.nawfumi.tempo.core.model.progress.HabitCompletion
 import com.nawfumi.tempo.core.model.progress.HourlyProgress
 import com.nawfumi.tempo.core.model.progress.MonthlyProgress
 import com.nawfumi.tempo.core.model.progress.WeeklySummary
 import com.nawfumi.tempo.core.ui.format.formatHourSlot
+import com.nawfumi.tempo.core.ui.format.formatLocalizedFraction
 import com.nawfumi.tempo.core.ui.format.formatMonthYear
 import com.nawfumi.tempo.core.ui.format.formatShortDate
 import com.nawfumi.tempo.feature.progress.ProgressMonth
@@ -56,7 +57,7 @@ fun TodayProgressCard(
             )
             Text(
                 text = stringResource(R.string.progress_remaining_hours, remainingHours),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.tabularNumerals(),
                 color = MaterialTheme.colorScheme.primary,
             )
         }
@@ -77,7 +78,7 @@ fun TodayProgressCard(
                     progress.completedTasks,
                     progress.totalTasks,
                 ),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.tabularNumerals(),
             )
             Spacer(Modifier.height(TempoSpacing.xs))
             LinearProgressIndicator(
@@ -90,7 +91,7 @@ fun TodayProgressCard(
                     R.string.progress_percent,
                     completionPercent(progress.completionRate),
                 ),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.tabularNumerals(),
                 color = MaterialTheme.colorScheme.primary,
             )
         }
@@ -126,7 +127,7 @@ fun MonthSummaryCard(
                 progress.completedTasks,
                 progress.totalTasks,
             ),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium.tabularNumerals(),
         )
         Spacer(Modifier.height(TempoSpacing.xs))
         LinearProgressIndicator(
@@ -141,7 +142,7 @@ fun MonthSummaryCard(
                     progress.daysWithTasks.size,
                     progress.daysWithTasks.size,
                 ),
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.tabularNumerals(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
@@ -150,7 +151,7 @@ fun MonthSummaryCard(
                     R.string.progress_percent,
                     completionPercent(progress.completionRate),
                 ),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.tabularNumerals(),
                 color = MaterialTheme.colorScheme.primary,
             )
         }
@@ -213,7 +214,7 @@ fun WeeklySummaryCard(
                 weekly.completedTasks,
                 weekly.totalTasks,
             ),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium.tabularNumerals(),
         )
         Spacer(Modifier.height(TempoSpacing.xs))
         LinearProgressIndicator(
@@ -226,7 +227,7 @@ fun WeeklySummaryCard(
                 R.string.progress_percent,
                 completionPercent(weekly.completionRate),
             ),
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelLarge.tabularNumerals(),
             color = MaterialTheme.colorScheme.primary,
         )
 
@@ -263,14 +264,11 @@ fun WeeklySummaryCard(
                     )
                     Spacer(Modifier.height(TempoSpacing.xxs))
                     Text(
-                        text = "${day.completedTasks}/${day.totalTasks}",
-                        style = MaterialTheme.typography.labelMedium,
+                        text = formatLocalizedFraction(day.completedTasks, day.totalTasks),
+                        style = MaterialTheme.typography.labelSmall.tabularNumerals(),
                         maxLines = 1,
                         softWrap = false,
-                        autoSize = TextAutoSize.StepBased(
-                            minFontSize = 9.sp,
-                            maxFontSize = 12.sp,
-                        ),
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -318,7 +316,7 @@ fun HourlyPatternsCard(
             ) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelLarge.tabularNumerals(),
                     modifier = Modifier.widthIn(min = 64.dp),
                 )
                 Spacer(Modifier.width(TempoSpacing.sm))
@@ -328,8 +326,8 @@ fun HourlyPatternsCard(
                 )
                 Spacer(Modifier.width(TempoSpacing.sm))
                 Text(
-                    text = "${hour.completedTasks}/${hour.totalTasks}",
-                    style = MaterialTheme.typography.labelSmall,
+                    text = formatLocalizedFraction(hour.completedTasks, hour.totalTasks),
+                    style = MaterialTheme.typography.labelSmall.tabularNumerals(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -364,7 +362,7 @@ fun HabitCompletionCard(
                 completion.completedEntries,
                 completion.missedEntries,
             ),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium.tabularNumerals(),
         )
         Spacer(Modifier.height(TempoSpacing.xs))
         LinearProgressIndicator(
@@ -377,7 +375,7 @@ fun HabitCompletionCard(
                 R.string.progress_habits_rate,
                 completionPercent(completion.completionRate),
             ),
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelLarge.tabularNumerals(),
             color = MaterialTheme.colorScheme.primary,
         )
     }
@@ -400,7 +398,7 @@ private fun SummaryRow(
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelLarge.tabularNumerals(),
         )
     }
 }

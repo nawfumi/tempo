@@ -143,7 +143,7 @@ class ProgressViewModel @Inject constructor(
     }
 
     private fun Throwable.toStorageError(): TempoError =
-        TempoError.Storage(message ?: "Unable to load your insights", this)
+        TempoError.Storage(message.orEmpty(), this)
 
     private data class TodaySnapshot(
         val date: LocalDate,

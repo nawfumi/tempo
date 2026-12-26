@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: Phase 10 completion.
+Last updated: Phase 10 follow-up Batch A.
 
 ## Milestones
 
@@ -618,13 +618,71 @@ their build configuration and dependency boundaries in place.
 - `README.md` and `docs/ARCHITECTURE.md` were refreshed for the complete
   feature set, release workflow and `AndroidAppInfoProvider`.
 
-### Automated tests
+### Tests and follow-up
 
 - Per the project's no-new-tests decision, roadmap Phase 10 test expansion
   (steps 1-5: unit, database, ViewModel, Compose UI and integration tests) is
   out of scope. The existing `:core:common` and `:core:navigation` unit tests
   remain and run as part of `build`; verification relies on the build, lint and
   the project owner's device checks.
+
+## Phase 10 follow-up - Batch A
+
+A post-release UX, accessibility and localization audit was split into batches;
+this batch delivers the first sixteen low-risk items without schema changes.
+
+### Destructive actions and guards
+
+- Task Editor can now delete an edited task through `DeleteTaskUseCase` after a
+  `TempoDialog` confirmation. The tombstoned snapshot is offered in a snackbar
+  with **Undo**, which restores it through `RestoreTaskUseCase`; dismissing the
+  snackbar or restoring navigates back instead of leaving a stale editor open.
+- Task Editor tracks a baseline snapshot of editable fields and asks before
+  discarding unsaved changes from either the header Back button or system back.
+  Header Back is disabled while saving or deleting (`isBusy`), and form inputs
+  are disabled during either operation.
+- Habit deletion on the Tracker now confirms before calling
+  `DeleteHabitUseCase`, which returns the tombstoned snapshot. The
+  **Habit deleted** snackbar offers **Undo**, backed by the new
+  `RestoreHabitUseCase` that clears `deletedAt` and re-registers any reminder
+  through the repository.
+- Removed the duplicate full-width **Move to today** button from task items;
+  the overflow menu keeps the action.
+
+### Scheduling and date selection
+
+- The Schedule date header opens a Material3 `DatePickerDialog`; confirming
+  emits `ScheduleUiEvent.SelectDate` and updates `viewingDate`.
+- When viewing today, the schedule list scrolls to the current hour group on
+  first display and skips scrolling if that hour is absent.
+- `HabitReminderDialog` now follows the device 12/24-hour setting via
+  `DateFormat.is24HourFormat` instead of hard-coding 24-hour time.
+
+### String resources and localization
+
+- ViewModels no longer embed English fallback copy in `TempoError.Storage`;
+  storage errors carry `message.orEmpty()` and the UI maps them to translated
+  generic resources.
+- Added locale-aware digit helpers (`formatLocalizedNumber`,
+  `formatLocalizedFraction`) and applied them to tracker day numbers, progress
+  chart axis labels and progress fractions. Chart labels remain cached per
+  month and continue to expose readable accessible descriptions.
+- Added the new Schedule, Task Editor and Tracker strings in both English and
+  Bangla; all module string keys remain in parity.
+
+### Design system and performance polish
+
+- Added `TextStyle.tabularNumerals()` (`fontFeatureSettings = "tnum"`) and
+  applied it to numeric labels, progress values, prayer times, schedule hour
+  labels and tracker day numbers.
+- Removed `TextAutoSize` and the 9.sp auto-shrinking from `WeeklySummaryCard`;
+  fractions now use a readable `labelSmall` style with ellipsis if needed.
+- Added `contentType` to lazy list items on Home, Schedule, Tracker and
+  Progress for better reuse during composition.
+- Bottom navigation destinations now define filled/selected and outlined/
+  unselected icon pairs, and the shell switches them by selected state.
+- Gave `TrackerGrid` habit action menus explicit 48dp minimum touch targets;
+  audited other icon buttons and kept Material3 `IconButton` defaults (48dp).
 
 ## Verification
 
@@ -658,6 +716,8 @@ their build configuration and dependency boundaries in place.
 | English/Bangla string key parity after About strings | Passed (all module `values/strings.xml` and `values-bn/strings.xml` keys match) |
 | Merged release manifest permission review | No `INTERNET` permission; declarations match privacy policy |
 | `.\gradlew.bat clean build` after Phase 10 and top-bar removal | Passed (9m 12s, 1589 tasks: lint, existing unit tests, debug + minified release assemble; debug APK 14,738,842 bytes, unsigned release APK 2,349,717 bytes, R8 mapping generated). An earlier incremental `build` hit a transient KSP snapshot mismatch; stopping the daemon, clearing the configuration cache and running `clean build` resolved it. |
+| English/Bangla string key parity after follow-up Batch A | Passed (all six feature modules match; Home 45, Progress 46, Schedule 36, Settings 69, Task 53, Tracker 40 keys) |
+| `.\gradlew.bat build` after follow-up Batch A | Passed (21s incremental, 18 tasks executed, 1571 actionable tasks: lint, existing tests, debug + minified release assemble all up to date/successful) |
 
 The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 

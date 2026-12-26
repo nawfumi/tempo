@@ -41,6 +41,16 @@
     <string name="task_editor_recurring_message">This task belongs to a repeating series. Past and current occurrences stay as they are.</string>
     <string name="task_editor_recurring_stop">Stop repeating</string>
     <string name="task_editor_recurrence_stopped">Repeating stopped</string>
+    <string name="task_editor_delete">Delete task</string>
+    <string name="task_editor_delete_title">Delete this task?</string>
+    <string name="task_editor_delete_message">This task will be removed from your schedule. You can undo right after.</string>
+    <string name="task_editor_delete_confirm">Delete</string>
+    <string name="task_editor_deleted">Task deleted</string>
+    <string name="task_editor_undo">Undo</string>
+    <string name="task_editor_discard_title">Discard changes?</string>
+    <string name="task_editor_discard_message">Your changes haven\'t been saved.</string>
+    <string name="task_editor_discard_confirm">Discard</string>
+    <string name="task_editor_discard_cancel">Keep editing</string>
 
     <plurals name="task_editor_reminder_minutes_before">
         <item quantity="one">%1$d minute before</item>

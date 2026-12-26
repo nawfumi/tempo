@@ -117,7 +117,10 @@ Platform default font family (system font scaling and locale coverage).
 | `labelSmall` | 11 / 16 | Medium |
 
 Use `MaterialTheme.typography.*`; do not create one-off `TextStyle`s in
-features.
+features. Numeric values that should not shift width use the
+`TextStyle.tabularNumerals()` helper (`fontFeatureSettings = "tnum"`). Format
+displayed digits with the locale-aware helpers in `DateTimeFormat.kt` rather
+than calling `toString()` on numbers.
 
 ## Shapes
 
@@ -184,7 +187,9 @@ TempoButton(
 ## Accessibility
 
 - Touch targets at least 48dp; habit cells in Phase 4 must be comfortably
-  tappable.
+  tappable and custom compact icon buttons must declare a 48dp minimum.
+- Keep numeric text readable with system font scaling; prefer wrapping or
+  ellipsis over shrinking text below readable sizes.
 - Text supports system font scaling; avoid fixed-height text containers.
 - Provide content descriptions for meaningful icons. Decorative icons use
   `contentDescription = null` when adjacent text carries the meaning.

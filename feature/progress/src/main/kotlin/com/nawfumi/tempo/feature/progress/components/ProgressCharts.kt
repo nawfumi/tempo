@@ -34,7 +34,9 @@ import androidx.compose.ui.unit.dp
 import com.nawfumi.tempo.core.designsystem.component.TempoCard
 import com.nawfumi.tempo.core.designsystem.component.TempoSectionHeader
 import com.nawfumi.tempo.core.designsystem.theme.TempoSpacing
+import com.nawfumi.tempo.core.designsystem.theme.tabularNumerals
 import com.nawfumi.tempo.core.model.progress.DailyProgress
+import com.nawfumi.tempo.core.ui.format.formatLocalizedNumber
 import com.nawfumi.tempo.core.ui.format.formatMonthYear
 import com.nawfumi.tempo.feature.progress.ProgressMonth
 import com.nawfumi.tempo.feature.progress.R
@@ -141,7 +143,7 @@ private fun AxisLabels(
     val labels = remember(days) {
         listOf(0, days.size / 4, days.size / 2, days.size * 3 / 4, days.lastIndex)
             .distinct()
-            .map { days[it].date.dayOfMonth.toString() }
+            .map { formatLocalizedNumber(days[it].date.dayOfMonth) }
     }
 
     Row(
@@ -153,7 +155,7 @@ private fun AxisLabels(
         labels.forEach { label ->
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.tabularNumerals(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -241,7 +243,7 @@ fun CompletionTrendCard(
 private fun PercentageAxisLabels(modifier: Modifier = Modifier) {
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val style = MaterialTheme.typography.labelSmall.copy(
+    val style = MaterialTheme.typography.labelSmall.tabularNumerals().copy(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     val labels = listOf(100, 50, 0).map { stringResource(R.string.progress_percent, it) }

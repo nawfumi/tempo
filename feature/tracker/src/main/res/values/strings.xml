@@ -23,6 +23,8 @@
     <string name="tracker_habit_added">Habit added</string>
     <string name="tracker_habit_renamed">Habit renamed</string>
     <string name="tracker_habit_deleted">Habit deleted</string>
+    <string name="tracker_habit_restored">Habit restored</string>
+    <string name="tracker_undo">Undo</string>
     <string name="tracker_previous_month">Previous month</string>
     <string name="tracker_next_month">Next month</string>
     <string name="tracker_loading">Loading your habits…</string>

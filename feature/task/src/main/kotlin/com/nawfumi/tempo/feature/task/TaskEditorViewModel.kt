@@ -10,11 +10,14 @@ import com.nawfumi.tempo.core.domain.usecase.preferences.ObserveUserPreferencesU
 import com.nawfumi.tempo.core.domain.usecase.recurrence.AddRecurringTaskUseCase
 import com.nawfumi.tempo.core.domain.usecase.recurrence.StopRecurringTaskUseCase
 import com.nawfumi.tempo.core.domain.usecase.task.AddTaskUseCase
+import com.nawfumi.tempo.core.domain.usecase.task.DeleteTaskUseCase
 import com.nawfumi.tempo.core.domain.usecase.task.GetTaskUseCase
+import com.nawfumi.tempo.core.domain.usecase.task.RestoreTaskUseCase
 import com.nawfumi.tempo.core.domain.usecase.task.UpdateTaskUseCase
 import com.nawfumi.tempo.core.domain.validation.TaskValidator
 import com.nawfumi.tempo.core.model.recurrence.RecurrenceKind
 import com.nawfumi.tempo.core.model.task.Task
+import com.nawfumi.tempo.core.model.task.TaskPriority
 import com.nawfumi.tempo.core.navigation.TaskEditorDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
 /**
@@ -37,6 +41,11 @@ import kotlinx.datetime.LocalDate
  * to [UpdateTaskUseCase] so creation timestamps, completion metadata and the
  * recurrence identity are preserved. The schedule range always comes from
  * preferences so the hour picker matches the rest of the app.
+ *
+ * The editor tracks the editable form fields against the last loaded or saved
+ * snapshot so leaving with unsaved edits can ask for confirmation. Deletion
+ * writes a tombstone through [DeleteTaskUseCase] and offers an undo action via
+ * [RestoreTaskUseCase].
  */
 @HiltViewModel
 class TaskEditorViewModel @Inject constructor(
@@ -46,6 +55,8 @@ class TaskEditorViewModel @Inject constructor(
     private val addRecurringTask: AddRecurringTaskUseCase,
     private val stopRecurringTask: StopRecurringTaskUseCase,
     private val updateTask: UpdateTaskUseCase,
+    private val deleteTask: DeleteTaskUseCase,
+    private val restoreTask: RestoreTaskUseCase,
     observeUserPreferences: ObserveUserPreferencesUseCase,
     private val timeProvider: TimeProvider,
 ) : ViewModel() {
@@ -81,6 +92,9 @@ class TaskEditorViewModel @Inject constructor(
     /** Snapshot used to preserve metadata that is not editable on this screen. */
     private var loadedTask: Task? = null
 
+    /** Form fields as last loaded or persisted; used to detect unsaved edits. */
+    private var baseline: EditorSnapshot? = null
+
     init {
         viewModelScope.launch {
             observeUserPreferences()
@@ -92,25 +106,27 @@ class TaskEditorViewModel @Inject constructor(
 
         if (taskId != null) {
             loadTask(taskId)
+        } else {
+            baseline = _uiState.value.toSnapshot()
         }
     }
 
     fun onEvent(event: TaskEditorUiEvent) {
         when (event) {
             is TaskEditorUiEvent.TitleChanged -> {
-                _uiState.update { it.copy(title = event.title, showTitleError = false) }
+                updateUiState { it.copy(title = event.title, showTitleError = false) }
             }
 
             is TaskEditorUiEvent.PriorityChanged -> {
-                _uiState.update { it.copy(priority = event.priority) }
+                updateUiState { it.copy(priority = event.priority) }
             }
 
             is TaskEditorUiEvent.DateChanged -> {
-                _uiState.update { it.copy(scheduledDate = event.date) }
+                updateUiState { it.copy(scheduledDate = event.date) }
             }
 
             is TaskEditorUiEvent.HourSlotChanged -> {
-                _uiState.update {
+                updateUiState {
                     it.copy(
                         hourSlot = event.hourSlot,
                         // An Anytime task has no trigger time, so a reminder
@@ -126,11 +142,11 @@ class TaskEditorViewModel @Inject constructor(
             }
 
             is TaskEditorUiEvent.ReminderChanged -> {
-                _uiState.update { it.copy(reminderOffsetMinutes = event.reminderOffsetMinutes) }
+                updateUiState { it.copy(reminderOffsetMinutes = event.reminderOffsetMinutes) }
             }
 
             is TaskEditorUiEvent.RepeatOptionChanged -> {
-                _uiState.update {
+                updateUiState {
                     it.copy(
                         repeatOption = event.option,
                         selectedWeekdays = if (event.option == RepeatOption.SELECTED_DAYS) {
@@ -143,7 +159,7 @@ class TaskEditorViewModel @Inject constructor(
             }
 
             is TaskEditorUiEvent.WeekdayToggled -> {
-                _uiState.update { state ->
+                updateUiState { state ->
                     val updated = if (event.day in state.selectedWeekdays) {
                         state.selectedWeekdays - event.day
                     } else {
@@ -157,12 +173,25 @@ class TaskEditorViewModel @Inject constructor(
 
             TaskEditorUiEvent.Save -> save()
 
+            TaskEditorUiEvent.Delete -> delete()
+
+            is TaskEditorUiEvent.Restore -> restore(event.task)
+
             TaskEditorUiEvent.RetryLoad -> taskId?.let(::loadTask)
         }
     }
 
+    private fun updateUiState(transform: (TaskEditorUiState) -> TaskEditorUiState) {
+        _uiState.update { current ->
+            val next = transform(current)
+            next.copy(
+                hasUnsavedChanges = baseline?.let { it != next.toSnapshot() } ?: false,
+            )
+        }
+    }
+
     private fun loadTask(id: String) {
-        _uiState.update { it.copy(isLoading = true, loadError = null) }
+        updateUiState { it.copy(isLoading = true, loadError = null) }
         viewModelScope.launch {
             try {
                 val task = getTask(id)
@@ -185,8 +214,10 @@ class TaskEditorViewModel @Inject constructor(
                             recurrenceId = task.recurrenceId,
                             isLoading = false,
                             loadError = null,
+                            hasUnsavedChanges = false,
                         )
                     }
+                    baseline = _uiState.value.toSnapshot()
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -195,7 +226,7 @@ class TaskEditorViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         loadError = TempoError.Storage(
-                            message = e.message ?: "Unable to load the task",
+                            message = e.message.orEmpty(),
                             cause = e,
                         ),
                     )
@@ -214,7 +245,7 @@ class TaskEditorViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = stopRecurringTask(recurrenceId, fromDate = fromDate)) {
                 is TempoResult.Success -> {
-                    _uiState.update { it.copy(recurrenceId = null) }
+                    updateUiState { it.copy(recurrenceId = null) }
                     loadedTask = loadedTask?.copy(recurrenceId = null)
                     _effects.send(TaskEditorUiEffect.RecurrenceStopped)
                 }
@@ -228,11 +259,11 @@ class TaskEditorViewModel @Inject constructor(
 
     private fun save() {
         val state = _uiState.value
-        if (state.isSaving || state.isLoading || state.loadError != null) return
+        if (state.isBusy || state.isLoading || state.loadError != null) return
 
         val title = state.title.trim()
         if (title.isBlank()) {
-            _uiState.update { it.copy(showTitleError = true) }
+            updateUiState { it.copy(showTitleError = true) }
             return
         }
 
@@ -244,16 +275,16 @@ class TaskEditorViewModel @Inject constructor(
         // that. This mirrors UpdateTaskUseCase.
         val hourSlotChanged = taskId == null || hourSlot != loadedTask?.hourSlot
         if (hourSlotChanged && hourSlot != null && hourSlot !in state.scheduleHourRange) {
-            _uiState.update { it.copy(showHourError = true) }
+            updateUiState { it.copy(showHourError = true) }
             return
         }
         TaskValidator.validateReminder(hourSlot, reminderOffsetMinutes)?.let {
-            _uiState.update { it.copy(showReminderError = true) }
+            updateUiState { it.copy(showReminderError = true) }
             return
         }
 
         viewModelScope.launch {
-            _uiState.update {
+            updateUiState {
                 it.copy(
                     isSaving = true,
                     showTitleError = false,
@@ -318,13 +349,14 @@ class TaskEditorViewModel @Inject constructor(
 
             when (result) {
                 is TempoResult.Success -> {
-                    _uiState.update { it.copy(isSaving = false) }
+                    baseline = _uiState.value.toSnapshot()
+                    updateUiState { it.copy(isSaving = false, hasUnsavedChanges = false) }
                     _effects.send(TaskEditorUiEffect.Saved)
                 }
 
                 is TempoResult.Failure -> {
                     val error = result.error
-                    _uiState.update {
+                    updateUiState {
                         it.copy(
                             isSaving = false,
                             showTitleError = error is TempoError.Validation &&
@@ -344,4 +376,61 @@ class TaskEditorViewModel @Inject constructor(
             }
         }
     }
+
+    private fun delete() {
+        val id = taskId ?: return
+        val state = _uiState.value
+        if (state.isBusy || state.isLoading || state.loadError != null) return
+
+        viewModelScope.launch {
+            updateUiState { it.copy(isDeleting = true) }
+            when (val result = deleteTask(id)) {
+                is TempoResult.Success -> {
+                    // The tombstone is no longer an editable draft, so do not
+                    // ask to discard changes if the user leaves the editor.
+                    baseline = null
+                    updateUiState { it.copy(isDeleting = false, hasUnsavedChanges = false) }
+                    _effects.send(TaskEditorUiEffect.Deleted(result.value))
+                }
+
+                is TempoResult.Failure -> {
+                    updateUiState { it.copy(isDeleting = false) }
+                    _effects.send(TaskEditorUiEffect.ShowError(result.error))
+                }
+            }
+        }
+    }
+
+    private fun restore(task: Task) {
+        viewModelScope.launch {
+            when (val result = restoreTask(task)) {
+                is TempoResult.Success -> {
+                    baseline = _uiState.value.toSnapshot()
+                    _effects.send(TaskEditorUiEffect.Restored)
+                }
+
+                is TempoResult.Failure -> _effects.send(TaskEditorUiEffect.ShowError(result.error))
+            }
+        }
+    }
+
+    private data class EditorSnapshot(
+        val title: String,
+        val priority: TaskPriority,
+        val scheduledDate: LocalDate,
+        val hourSlot: Int?,
+        val reminderOffsetMinutes: Int?,
+        val repeatOption: RepeatOption,
+        val selectedWeekdays: Set<DayOfWeek>,
+    )
+
+    private fun TaskEditorUiState.toSnapshot() = EditorSnapshot(
+        title = title,
+        priority = priority,
+        scheduledDate = scheduledDate,
+        hourSlot = hourSlot,
+        reminderOffsetMinutes = reminderOffsetMinutes,
+        repeatOption = repeatOption,
+        selectedWeekdays = selectedWeekdays,
+    )
 }

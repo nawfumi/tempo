@@ -3,47 +3,60 @@ package com.nawfumi.tempo.core.navigation
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
  * The five primary destinations of the application.
  *
  * Routes are stable string identifiers so they can be used with Navigation
- * Compose without exposing implementation classes across modules.
+ * Compose without exposing implementation classes across modules. Each
+ * destination has a filled icon for the selected state and an outlined icon
+ * for the unselected state.
  */
 enum class TopLevelDestination(
     val route: String,
     @get:StringRes val labelRes: Int,
-    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
 ) {
     Home(
         route = "home",
         labelRes = R.string.destination_home,
-        icon = Icons.Filled.Home,
+        selectedIcon = Icons.Filled.Home,
+        unselectedIcon = Icons.Outlined.Home,
     ),
     Tracker(
         route = "tracker",
         labelRes = R.string.destination_tracker,
-        icon = Icons.AutoMirrored.Filled.List,
+        selectedIcon = Icons.AutoMirrored.Filled.List,
+        unselectedIcon = Icons.AutoMirrored.Outlined.List,
     ),
     Schedule(
         route = "schedule",
         labelRes = R.string.destination_schedule,
-        icon = Icons.Filled.DateRange,
+        selectedIcon = Icons.Filled.DateRange,
+        unselectedIcon = Icons.Outlined.DateRange,
     ),
     Progress(
         route = "progress",
         labelRes = R.string.destination_progress,
-        icon = Icons.Filled.Star,
+        selectedIcon = Icons.Filled.Star,
+        unselectedIcon = Icons.Outlined.Star,
     ),
     Settings(
         route = "settings",
         labelRes = R.string.destination_settings,
-        icon = Icons.Filled.Settings,
+        selectedIcon = Icons.Filled.Settings,
+        unselectedIcon = Icons.Outlined.Settings,
     ),
     ;
 

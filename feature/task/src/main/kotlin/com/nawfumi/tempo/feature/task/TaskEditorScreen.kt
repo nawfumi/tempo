@@ -1,5 +1,6 @@
 package com.nawfumi.tempo.feature.task
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,8 +31,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +59,7 @@ import com.nawfumi.tempo.core.common.result.TempoError
 import com.nawfumi.tempo.core.designsystem.component.TempoButton
 import com.nawfumi.tempo.core.designsystem.component.TempoButtonVariant
 import com.nawfumi.tempo.core.designsystem.component.TempoCard
+import com.nawfumi.tempo.core.designsystem.component.TempoDialog
 import com.nawfumi.tempo.core.designsystem.component.TempoErrorState
 import com.nawfumi.tempo.core.designsystem.component.TempoLoadingIndicator
 import com.nawfumi.tempo.core.designsystem.theme.TempoSpacing
@@ -98,6 +103,19 @@ fun TaskEditorScreen(
                 TaskEditorUiEffect.RecurrenceStopped -> snackbarHostState.showSnackbar(
                     message = resources.getString(R.string.task_editor_recurrence_stopped),
                 )
+                is TaskEditorUiEffect.Deleted -> {
+                    val result = snackbarHostState.showSnackbar(
+                        message = resources.getString(R.string.task_editor_deleted),
+                        actionLabel = resources.getString(R.string.task_editor_undo),
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.onEvent(TaskEditorUiEvent.Restore(effect.task))
+                    } else {
+                        currentOnNavigateBack()
+                    }
+                }
+                TaskEditorUiEffect.Restored -> currentOnNavigateBack()
                 is TaskEditorUiEffect.ShowError -> snackbarHostState.showSnackbar(
                     message = resources.getString(effect.error.messageRes()),
                 )
@@ -130,7 +148,20 @@ private fun TaskEditorContent(
     modifier: Modifier = Modifier,
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
+    var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+    var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
     val loadError = uiState.loadError
+
+    val handleBack = {
+        when {
+            uiState.isBusy -> Unit
+            uiState.hasUnsavedChanges -> showDiscardDialog = true
+            else -> onNavigateBack()
+        }
+    }
+    BackHandler {
+        handleBack()
+    }
 
     Scaffold(
         modifier = modifier,
@@ -146,7 +177,8 @@ private fun TaskEditorContent(
         ) {
             EditorHeader(
                 isEditing = uiState.isEditing,
-                onNavigateBack = onNavigateBack,
+                enabled = !uiState.isBusy,
+                onNavigateBack = handleBack,
             )
 
             when {
@@ -172,6 +204,7 @@ private fun TaskEditorContent(
                         uiState = uiState,
                         onEvent = onEvent,
                         onOpenDatePicker = { showDatePicker = true },
+                        onRequestDelete = { showDeleteDialog = true },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -206,11 +239,40 @@ private fun TaskEditorContent(
             DatePicker(state = datePickerState)
         }
     }
+
+    if (showDeleteDialog) {
+        TempoDialog(
+            title = stringResource(R.string.task_editor_delete_title),
+            message = stringResource(R.string.task_editor_delete_message),
+            confirmLabel = stringResource(R.string.task_editor_delete_confirm),
+            onConfirm = {
+                showDeleteDialog = false
+                onEvent(TaskEditorUiEvent.Delete)
+            },
+            onDismiss = { showDeleteDialog = false },
+            dismissLabel = stringResource(R.string.task_editor_cancel),
+        )
+    }
+
+    if (showDiscardDialog) {
+        TempoDialog(
+            title = stringResource(R.string.task_editor_discard_title),
+            message = stringResource(R.string.task_editor_discard_message),
+            confirmLabel = stringResource(R.string.task_editor_discard_confirm),
+            onConfirm = {
+                showDiscardDialog = false
+                onNavigateBack()
+            },
+            onDismiss = { showDiscardDialog = false },
+            dismissLabel = stringResource(R.string.task_editor_discard_cancel),
+        )
+    }
 }
 
 @Composable
 private fun EditorHeader(
     isEditing: Boolean,
+    enabled: Boolean,
     onNavigateBack: () -> Unit,
 ) {
     Row(
@@ -219,7 +281,7 @@ private fun EditorHeader(
             .padding(horizontal = TempoSpacing.sm, vertical = TempoSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onNavigateBack) {
+        IconButton(onClick = onNavigateBack, enabled = enabled) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = stringResource(R.string.task_editor_back),
@@ -240,6 +302,7 @@ private fun EditorForm(
     uiState: TaskEditorUiState,
     onEvent: (TaskEditorUiEvent) -> Unit,
     onOpenDatePicker: () -> Unit,
+    onRequestDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -267,7 +330,7 @@ private fun EditorForm(
                 null
             },
             singleLine = true,
-            enabled = !uiState.isSaving,
+            enabled = !uiState.isBusy,
         )
 
         Column {
@@ -285,7 +348,7 @@ private fun EditorForm(
                         selected = uiState.priority == priority,
                         onClick = { onEvent(TaskEditorUiEvent.PriorityChanged(priority)) },
                         label = { Text(priority.label()) },
-                        enabled = !uiState.isSaving,
+                        enabled = !uiState.isBusy,
                     )
                 }
             }
@@ -308,7 +371,7 @@ private fun EditorForm(
                     text = stringResource(R.string.task_editor_change_date),
                     onClick = onOpenDatePicker,
                     variant = TempoButtonVariant.Text,
-                    enabled = !uiState.isSaving,
+                    enabled = !uiState.isBusy,
                 )
             }
         }
@@ -317,7 +380,7 @@ private fun EditorForm(
             hourSlot = uiState.hourSlot,
             hourRange = uiState.scheduleHourRange,
             isError = uiState.showHourError,
-            enabled = !uiState.isSaving,
+            enabled = !uiState.isBusy,
             onHourSlotChanged = { onEvent(TaskEditorUiEvent.HourSlotChanged(it)) },
         )
 
@@ -325,7 +388,7 @@ private fun EditorForm(
             hourSlot = uiState.hourSlot,
             reminderOffsetMinutes = uiState.reminderOffsetMinutes,
             isError = uiState.showReminderError,
-            enabled = !uiState.isSaving,
+            enabled = !uiState.isBusy,
             onReminderChanged = {
                 onEvent(TaskEditorUiEvent.ReminderChanged(it))
             },
@@ -335,7 +398,7 @@ private fun EditorForm(
             RepeatSelector(
                 repeatOption = uiState.repeatOption,
                 selectedWeekdays = uiState.selectedWeekdays,
-                enabled = !uiState.isSaving,
+                enabled = !uiState.isBusy,
                 onRepeatOptionChanged = {
                     onEvent(TaskEditorUiEvent.RepeatOptionChanged(it))
                 },
@@ -345,12 +408,12 @@ private fun EditorForm(
             )
         } else if (uiState.isRecurringOccurrence) {
             RecurringTaskCard(
-                enabled = !uiState.isSaving,
+                enabled = !uiState.isBusy,
                 onStopRecurrence = { onEvent(TaskEditorUiEvent.StopRecurrence) },
             )
         }
 
-        if (uiState.isSaving) {
+        if (uiState.isBusy) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
 
@@ -360,8 +423,18 @@ private fun EditorForm(
             ),
             onClick = { onEvent(TaskEditorUiEvent.Save) },
             modifier = Modifier.fillMaxWidth(),
-            enabled = !uiState.isSaving,
+            enabled = !uiState.isBusy,
         )
+
+        if (uiState.isEditing) {
+            TempoButton(
+                text = stringResource(R.string.task_editor_delete),
+                onClick = onRequestDelete,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !uiState.isBusy,
+                variant = TempoButtonVariant.Text,
+            )
+        }
     }
 }
 

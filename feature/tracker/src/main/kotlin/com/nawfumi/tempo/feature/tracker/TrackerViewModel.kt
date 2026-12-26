@@ -10,6 +10,7 @@ import com.nawfumi.tempo.core.domain.usecase.habit.DeleteHabitUseCase
 import com.nawfumi.tempo.core.domain.usecase.habit.ObserveHabitsUseCase
 import com.nawfumi.tempo.core.domain.usecase.habit.ObserveMonthlyHabitLogsUseCase
 import com.nawfumi.tempo.core.domain.usecase.habit.RenameHabitUseCase
+import com.nawfumi.tempo.core.domain.usecase.habit.RestoreHabitUseCase
 import com.nawfumi.tempo.core.domain.usecase.habit.SetHabitReminderUseCase
 import com.nawfumi.tempo.core.domain.usecase.habit.UpdateHabitStatusUseCase
 import com.nawfumi.tempo.core.model.habit.Habit
@@ -48,6 +49,7 @@ class TrackerViewModel @Inject constructor(
     private val addHabit: AddHabitUseCase,
     private val renameHabit: RenameHabitUseCase,
     private val deleteHabit: DeleteHabitUseCase,
+    private val restoreHabit: RestoreHabitUseCase,
     private val updateHabitStatus: UpdateHabitStatusUseCase,
     private val setHabitReminder: SetHabitReminderUseCase,
     timeProvider: TimeProvider,
@@ -115,6 +117,7 @@ class TrackerViewModel @Inject constructor(
             is TrackerUiEvent.AddHabit -> add(event.name)
             is TrackerUiEvent.RenameHabit -> rename(event.habit, event.name)
             is TrackerUiEvent.DeleteHabit -> delete(event.habit)
+            is TrackerUiEvent.RestoreHabit -> restore(event.habit)
             is TrackerUiEvent.SetReminder -> setReminder(event.habit, event.hour, event.minute)
             is TrackerUiEvent.CycleStatus -> cycleStatus(event.habit, event.date)
             TrackerUiEvent.Retry -> refreshTrigger.update { it + 1 }
@@ -147,7 +150,16 @@ class TrackerViewModel @Inject constructor(
     private fun delete(habit: Habit) {
         viewModelScope.launch {
             when (val result = deleteHabit(habit.id)) {
-                is TempoResult.Success -> _effects.send(TrackerUiEffect.HabitDeleted)
+                is TempoResult.Success -> _effects.send(TrackerUiEffect.HabitDeleted(result.value))
+                is TempoResult.Failure -> _effects.send(TrackerUiEffect.ShowError(result.error))
+            }
+        }
+    }
+
+    private fun restore(habit: Habit) {
+        viewModelScope.launch {
+            when (val result = restoreHabit(habit)) {
+                is TempoResult.Success -> _effects.send(TrackerUiEffect.HabitRestored)
                 is TempoResult.Failure -> _effects.send(TrackerUiEffect.ShowError(result.error))
             }
         }
@@ -192,7 +204,7 @@ class TrackerViewModel @Inject constructor(
     }
 
     private fun Throwable.toStorageError(): TempoError =
-        TempoError.Storage(message ?: "Unable to load your habits", this)
+        TempoError.Storage(message.orEmpty(), this)
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L

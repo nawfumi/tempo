@@ -16,6 +16,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.nawfumi.tempo.core.designsystem.component.TempoCard
 import com.nawfumi.tempo.core.designsystem.theme.TempoSpacing
+import com.nawfumi.tempo.core.designsystem.theme.tabularNumerals
 import com.nawfumi.tempo.core.model.progress.DailyProgress
 import com.nawfumi.tempo.core.ui.preview.ThemePreviews
 import com.nawfumi.tempo.feature.home.R
@@ -53,7 +54,7 @@ fun DailyProgressCard(
                         R.string.home_progress_percent,
                         (progress.completionRate * 100).roundToInt(),
                     ),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineSmall.tabularNumerals(),
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
@@ -63,7 +64,7 @@ fun DailyProgressCard(
                         progress.completedTasks,
                         progress.totalTasks,
                     ),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.tabularNumerals(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

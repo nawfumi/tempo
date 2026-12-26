@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -28,8 +29,11 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +46,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +61,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
@@ -71,11 +77,14 @@ import com.nawfumi.tempo.core.designsystem.component.TempoLoadingIndicator
 import com.nawfumi.tempo.core.designsystem.component.TempoSectionHeader
 import com.nawfumi.tempo.core.designsystem.theme.TempoSpacing
 import com.nawfumi.tempo.core.designsystem.theme.TempoTheme
+import com.nawfumi.tempo.core.designsystem.theme.tabularNumerals
 import com.nawfumi.tempo.core.designsystem.theme.tempoColors
 import com.nawfumi.tempo.core.model.task.Task
 import com.nawfumi.tempo.core.model.task.TaskPriority
+import com.nawfumi.tempo.core.ui.format.epochMillisToUtcLocalDate
 import com.nawfumi.tempo.core.ui.format.formatHourSlot
 import com.nawfumi.tempo.core.ui.format.formatMediumDate
+import com.nawfumi.tempo.core.ui.format.toUtcEpochMillis
 import com.nawfumi.tempo.core.ui.preview.ThemePreviews
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Instant
@@ -146,6 +155,7 @@ fun ScheduleScreen(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ScheduleContent(
     uiState: ScheduleUiState,
@@ -158,6 +168,7 @@ private fun ScheduleContent(
     // The id is kept (not the Task) so the dialog always resolves against the
     // latest state after a move.
     var moveTaskId by rememberSaveable { mutableStateOf("") }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
     val movingTask = moveTaskId
         .takeIf { it.isNotBlank() }
         ?.let(uiState::taskById)
@@ -193,9 +204,40 @@ private fun ScheduleContent(
                     onAddTask = onAddTask,
                     onEditTask = onEditTask,
                     onRequestMove = { moveTaskId = it.id },
+                    onDateClick = { showDatePicker = true },
                     modifier = Modifier.padding(innerPadding),
                 )
             }
+        }
+    }
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = uiState.selectedDate.toUtcEpochMillis(),
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            onEvent(
+                                ScheduleUiEvent.SelectDate(epochMillisToUtcLocalDate(millis)),
+                            )
+                        }
+                        showDatePicker = false
+                    },
+                ) {
+                    Text(stringResource(R.string.schedule_date_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text(stringResource(R.string.schedule_date_cancel))
+                }
+            },
+        ) {
+            DatePicker(state = datePickerState)
         }
     }
 
@@ -219,9 +261,41 @@ private fun ScheduleList(
     onAddTask: (LocalDate, Int?) -> Unit,
     onEditTask: (String) -> Unit,
     onRequestMove: (Task) -> Unit,
+    onDateClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val listState = rememberLazyListState()
+    val currentHourItemIndex = remember(
+        uiState.isToday,
+        uiState.currentHour,
+        uiState.hourGroups,
+        uiState.anytimeTasks,
+    ) {
+        if (!uiState.isToday) {
+            null
+        } else {
+            val groupIndex = uiState.hourGroups.indexOfFirst { it.hour == uiState.currentHour }
+            if (groupIndex < 0) {
+                null
+            } else {
+                val anytimeItems = if (uiState.anytimeTasks.isEmpty()) {
+                    1
+                } else {
+                    uiState.anytimeTasks.size + 1
+                }
+                // Two header items precede the anytime block, then hour groups.
+                2 + anytimeItems + groupIndex
+            }
+        }
+    }
+    LaunchedEffect(uiState.selectedDate, currentHourItemIndex) {
+        if (currentHourItemIndex != null) {
+            listState.scrollToItem(currentHourItemIndex)
+        }
+    }
+
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = TempoSpacing.screenHorizontal,
@@ -231,16 +305,17 @@ private fun ScheduleList(
         ),
         verticalArrangement = Arrangement.spacedBy(TempoSpacing.sm),
     ) {
-        item {
+        item(contentType = "date_header") {
             DateHeader(
                 uiState = uiState,
                 onPrevious = { onEvent(ScheduleUiEvent.PreviousDay) },
                 onNext = { onEvent(ScheduleUiEvent.NextDay) },
                 onToday = { onEvent(ScheduleUiEvent.SelectToday) },
+                onDateClick = onDateClick,
             )
         }
 
-        item {
+        item(contentType = "anytime_header") {
             TempoSectionHeader(
                 title = stringResource(R.string.schedule_anytime_title),
                 subtitle = stringResource(R.string.schedule_anytime_subtitle),
@@ -256,14 +331,18 @@ private fun ScheduleList(
         }
 
         if (uiState.anytimeTasks.isEmpty()) {
-            item(key = "anytime-empty") {
+            item(key = "anytime-empty", contentType = "anytime_empty") {
                 EmptySlotCard(
                     label = stringResource(R.string.schedule_add_task),
                     onClick = { onAddTask(uiState.selectedDate, null) },
                 )
             }
         } else {
-            items(items = uiState.anytimeTasks, key = { "anytime-${it.id}" }) { task ->
+            items(
+                items = uiState.anytimeTasks,
+                key = { "anytime-${it.id}" },
+                contentType = { "anytime_task" },
+            ) { task ->
                 ScheduleTaskCard(
                     task = task,
                     onToggleCompletion = { onEvent(ScheduleUiEvent.ToggleCompletion(task)) },
@@ -272,12 +351,16 @@ private fun ScheduleList(
                     onDelete = { onEvent(ScheduleUiEvent.Delete(task)) },
                 )
             }
-            item(key = "anytime-add") {
+            item(key = "anytime-add", contentType = "anytime_add") {
                 AddAnotherTaskButton(onClick = { onAddTask(uiState.selectedDate, null) })
             }
         }
 
-        items(items = uiState.hourGroups, key = { it.hour }) { group ->
+        items(
+            items = uiState.hourGroups,
+            key = { it.hour },
+            contentType = { "hour_group" },
+        ) { group ->
             HourSlot(
                 group = group,
                 isCurrentHour = group.hour == uiState.currentHour,
@@ -299,6 +382,7 @@ private fun DateHeader(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onToday: () -> Unit,
+    onDateClick: () -> Unit,
 ) {
     val dayOffset = uiState.selectedDate.toEpochDays() - uiState.today.toEpochDays()
     val relativeLabel = when (dayOffset) {
@@ -308,6 +392,7 @@ private fun DateHeader(
         else -> null
     }
 
+    val changeDateLabel = stringResource(R.string.schedule_change_date)
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onPrevious) {
@@ -318,7 +403,14 @@ private fun DateHeader(
             }
 
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(
+                        onClickLabel = changeDateLabel,
+                        role = Role.Button,
+                        onClick = onDateClick,
+                    ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -350,7 +442,7 @@ private fun DateHeader(
                     minutesRemaining,
                     minutesRemaining,
                 ),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.tabularNumerals(),
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = TempoSpacing.xxs),
             )
@@ -395,7 +487,7 @@ private fun HourSlot(
         ) {
             Text(
                 text = formatHourSlot(group.hour),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmall.tabularNumerals(),
                 color = if (isCurrentHour) {
                     MaterialTheme.colorScheme.onSurface
                 } else {
@@ -590,14 +682,18 @@ private fun MoveHourDialog(
         title = { Text(stringResource(R.string.schedule_move_dialog_title)) },
         text = {
             LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
-                item(key = "anytime") {
+                item(key = "anytime", contentType = "move_anytime") {
                     HourOption(
                         label = stringResource(R.string.schedule_move_dialog_anytime),
                         selected = selected == ANYTIME_HOUR,
                         onClick = { selected = ANYTIME_HOUR },
                     )
                 }
-                items(items = hours, key = { "hour-$it" }) { hour ->
+                items(
+                    items = hours,
+                    key = { "hour-$it" },
+                    contentType = { "move_hour" },
+                ) { hour ->
                     HourOption(
                         label = formatHourSlot(hour),
                         selected = selected == hour,

@@ -23,6 +23,8 @@
     <string name="tracker_habit_added">অভ্যাস যোগ হয়েছে</string>
     <string name="tracker_habit_renamed">অভ্যাসের নাম বদলানো হয়েছে</string>
     <string name="tracker_habit_deleted">অভ্যাস মুছে ফেলা হয়েছে</string>
+    <string name="tracker_habit_restored">অভ্যাস পুনরুদ্ধার হয়েছে</string>
+    <string name="tracker_undo">ফিরিয়ে আনুন</string>
     <string name="tracker_previous_month">আগের মাস</string>
     <string name="tracker_next_month">পরের মাস</string>
     <string name="tracker_loading">আপনার অভ্যাস লোড হচ্ছে…</string>

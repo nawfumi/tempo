@@ -62,7 +62,11 @@ fun TempoApp(modifier: Modifier = Modifier) {
                             onClick = { navController.navigateToTopLevel(destination) },
                             icon = {
                                 Icon(
-                                    imageVector = destination.icon,
+                                    imageVector = if (selected) {
+                                        destination.selectedIcon
+                                    } else {
+                                        destination.unselectedIcon
+                                    },
                                     contentDescription = null,
                                 )
                             },

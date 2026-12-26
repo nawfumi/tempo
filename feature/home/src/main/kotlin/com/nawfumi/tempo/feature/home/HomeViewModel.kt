@@ -223,7 +223,7 @@ class HomeViewModel @Inject constructor(
         }
 
     private fun Throwable.toStorageError(): TempoError =
-        TempoError.Storage(message ?: "Unable to load your tasks", this)
+        TempoError.Storage(message.orEmpty(), this)
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L

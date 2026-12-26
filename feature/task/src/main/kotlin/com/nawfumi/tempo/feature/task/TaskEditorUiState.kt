@@ -35,12 +35,17 @@ data class TaskEditorUiState(
         UserPreferences.DEFAULT_START_HOUR..UserPreferences.DEFAULT_END_HOUR,
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
+    val isDeleting: Boolean = false,
+    val hasUnsavedChanges: Boolean = false,
     val showTitleError: Boolean = false,
     val showHourError: Boolean = false,
     val showReminderError: Boolean = false,
     val loadError: TempoError? = null,
 ) {
     val isEditing: Boolean get() = taskId != null
+
+    /** True while a save or delete is in flight. */
+    val isBusy: Boolean get() = isSaving || isDeleting
 
     /** Editing a materialized occurrence of a recurrence definition. */
     val isRecurringOccurrence: Boolean get() = recurrenceId != null

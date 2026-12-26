@@ -41,6 +41,16 @@
     <string name="task_editor_recurring_message">এই কাজটি একটি পুনরাবৃত্ত সিরিজের অংশ। আগের ও বর্তমানবার অপরিবর্তিত থাকবে।</string>
     <string name="task_editor_recurring_stop">পুনরাবৃত্তি বন্ধ করুন</string>
     <string name="task_editor_recurrence_stopped">পুনরাবৃত্তি বন্ধ হয়েছে</string>
+    <string name="task_editor_delete">কাজ মুছুন</string>
+    <string name="task_editor_delete_title">এই কাজটি মুছবেন?</string>
+    <string name="task_editor_delete_message">কাজটি আপনার সময়সূচি থেকে সরানো হবে। এর পরপরই আপনি এটি ফিরিয়ে আনতে পারবেন।</string>
+    <string name="task_editor_delete_confirm">মুছুন</string>
+    <string name="task_editor_deleted">কাজ মুছে ফেলা হয়েছে</string>
+    <string name="task_editor_undo">ফিরিয়ে আনুন</string>
+    <string name="task_editor_discard_title">পরিবর্তন বাতিল করবেন?</string>
+    <string name="task_editor_discard_message">আপনার পরিবর্তনগুলো সংরক্ষণ করা হয়নি।</string>
+    <string name="task_editor_discard_confirm">বাতিল করুন</string>
+    <string name="task_editor_discard_cancel">সম্পাদনা চালিয়ে যান</string>
 
     <plurals name="task_editor_reminder_minutes_before">
         <item quantity="one">%1$d মিনিট আগে</item>

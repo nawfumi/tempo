@@ -246,7 +246,7 @@ private fun HomeList(
         ),
         verticalArrangement = Arrangement.spacedBy(TempoSpacing.sm),
     ) {
-        item {
+        item(contentType = "date_header") {
             Column {
                 Text(
                     text = stringResource(R.string.home_today_label),
@@ -261,23 +261,23 @@ private fun HomeList(
         }
 
         uiState.progress?.let { progress ->
-            item {
+            item(contentType = "daily_progress") {
                 DailyProgressCard(progress = progress)
             }
         }
 
         uiState.prayerTimes?.let { prayerTimes ->
-            item {
+            item(contentType = "prayer_times") {
                 PrayerTimesCard(prayerTimes = prayerTimes)
             }
         }
 
-        item {
+        item(contentType = "today_header") {
             TempoSectionHeader(title = stringResource(R.string.home_section_today))
         }
 
         if (uiState.tasks.isEmpty()) {
-            item {
+            item(contentType = "today_empty") {
                 TempoCard {
                     Text(
                         text = stringResource(R.string.home_empty_today_title),
@@ -292,7 +292,11 @@ private fun HomeList(
                 }
             }
         } else {
-            items(items = uiState.tasks, key = { it.id }) { task ->
+            items(
+                items = uiState.tasks,
+                key = { it.id },
+                contentType = { "today_task" },
+            ) { task ->
                 TaskItem(
                     task = task,
                     onToggleCompletion = { onEvent(HomeUiEvent.ToggleCompletion(task)) },
@@ -303,13 +307,13 @@ private fun HomeList(
         }
 
         if (uiState.unfinishedTasks.isNotEmpty()) {
-            item {
+            item(contentType = "unfinished_header") {
                 TempoSectionHeader(
                     title = stringResource(R.string.home_section_unfinished),
                     subtitle = stringResource(R.string.home_section_unfinished_subtitle),
                 )
             }
-            item {
+            item(contentType = "rollover_all") {
                 TempoButton(
                     text = stringResource(R.string.home_rollover_all),
                     onClick = onRolloverRequested,
@@ -317,7 +321,11 @@ private fun HomeList(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            items(items = uiState.unfinishedTasks, key = { "unfinished-${it.id}" }) { task ->
+            items(
+                items = uiState.unfinishedTasks,
+                key = { "unfinished-${it.id}" },
+                contentType = { "unfinished_task" },
+            ) { task ->
                 TaskItem(
                     task = task,
                     onToggleCompletion = { onEvent(HomeUiEvent.ToggleCompletion(task)) },

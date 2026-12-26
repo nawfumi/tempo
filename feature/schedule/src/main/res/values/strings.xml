@@ -7,6 +7,9 @@
     <string name="schedule_previous_day">Previous day</string>
     <string name="schedule_next_day">Next day</string>
     <string name="schedule_now">Now</string>
+    <string name="schedule_change_date">Change date</string>
+    <string name="schedule_date_confirm">OK</string>
+    <string name="schedule_date_cancel">Cancel</string>
     <plurals name="schedule_time_remaining">
         <item quantity="one">%1$d minute left in this hour</item>
         <item quantity="other">%1$d minutes left in this hour</item>
